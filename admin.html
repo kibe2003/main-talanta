@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticketing administration | Talanta Sports City</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <header class="admin-topbar">
+    <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>TALANTA<br><small>SPORTS CITY</small></span></a>
+    <nav><a href="index.html">View site</a><button type="button" class="admin-button secondary" id="logout-button" hidden>Sign out</button></nav>
+  </header>
+  <main class="admin-shell">
+    <section class="admin-login" id="login-panel">
+      <p class="eyebrow">Administrator sign-in</p>
+      <h2>Manage stadium ticketing</h2>
+      <p>Seating configuration is available to authorized administrators.</p>
+      <form id="login-form">
+        <label for="login-username">Username<input id="login-username" name="username" maxlength="80" autocomplete="username" required></label>
+        <label for="login-password">Password<input id="login-password" name="password" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <button class="admin-button" type="submit">Sign in</button>
+        <p id="login-message" class="admin-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="seat-generator-help">The first administrator is provisioned from server environment variables. No password is stored in this page.</p>
+    </section>
+
+    <section class="admin-dashboard" id="dashboard" hidden>
+      <div class="admin-heading">
+        <div><p class="eyebrow">Ticketing operations</p><h1>Administration</h1><p>Events, seating inventory, customers, and manual payment review.</p></div>
+        <div class="admin-identity">Signed in as <strong id="admin-identity"></strong> · <span id="admin-role"></span></div>
+      </div>
+      <label class="admin-context" data-owner-only>Active event
+        <select id="active-event"><option value="">Loading events…</option></select>
+      </label>
+      <p id="admin-status" class="admin-message" role="status" aria-live="polite"></p>
+      <nav class="admin-tabs" role="tablist" aria-label="Administration sections">
+        <button class="admin-tab" type="button" role="tab" aria-selected="true" data-panel-target="events-panel" data-owner-only>Events</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="areas-panel" data-owner-only>Categories & areas</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="seats-panel" data-owner-only>Individual seats</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="payments-panel">Payment review</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="bookings-panel">Bookings & customers</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="settings-panel" data-admin-only>Payment settings</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="website-panel" data-admin-only>Website, contact & visit</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" data-panel-target="staff-panel" data-admin-only>Staff access</button>
+      </nav>
+
+      <section class="admin-panel" id="events-panel" role="tabpanel">
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3>Create or edit an event</h3>
+            <form id="event-form" class="admin-form">
+              <label>Event URL ID<input name="eventId" id="event-id" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label>
+              <label>Event title<input name="title" id="event-title" maxlength="160" required></label>
+              <label>Home team<input name="homeTeam" id="event-home-team" maxlength="100" required></label>
+              <label>Away team<input name="awayTeam" id="event-away-team" maxlength="100" required></label>
+              <label>Match date and time<input name="startsAt" id="event-starts-at" type="datetime-local" required></label>
+              <label>Venue<input name="venue" id="event-venue" maxlength="180" required></label>
+              <label>Home crest path<input name="homeCrestPath" id="event-home-crest" placeholder="/assets/crest-home-360.webp"></label>
+              <label>Away crest path<input name="awayCrestPath" id="event-away-crest" placeholder="/assets/crest-away-360.webp"></label>
+              <label>Status<select name="status" id="event-status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+              <div class="admin-list-actions">
+                <button class="admin-button" id="save-event" type="submit">Create event</button>
+                <button class="admin-button secondary" id="new-event" type="button">New event</button>
+                <button class="admin-button danger" id="delete-event" type="button" hidden>Delete event</button>
+              </div>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Event directory</h3>
+            <div id="event-list" class="admin-card-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="areas-panel" role="tabpanel" hidden>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3>Ticket category</h3>
+            <form id="category-form" class="admin-form">
+              <input id="category-id" type="hidden">
+              <label>Category name<input id="category-name" list="category-name-suggestions" maxlength="80" required placeholder="Add a category"></label>
+              <datalist id="category-name-suggestions">
+                <option value="VIP"><option value="Platinum"><option value="Gold"><option value="Silver">
+                <option value="Bronze"><option value="Regular"><option value="Economy">
+              </datalist>
+              <label>Description<textarea id="category-description" maxlength="500"></textarea></label>
+              <label>Display order<input id="category-order" type="number" value="0" min="0" required></label>
+              <label><span><input id="category-active" type="checkbox" checked> Active</span></label>
+              <label><span><input id="category-theme-enabled" type="checkbox"> Use a visual theme</span></label>
+              <label>Theme colour<input id="category-theme" type="color" value="#7f1f3a" disabled></label>
+              <div class="admin-list-actions">
+                <button class="admin-button" id="save-category" type="submit">Add category</button>
+                <button class="admin-button secondary" id="clear-category-form" type="button">New category</button>
+              </div>
+            </form>
+            <div id="category-list" class="admin-card-list admin-spaced"></div>
+          </div>
+          <div class="admin-card">
+            <h3 id="area-form-title">Add a seating area</h3>
+            <form id="area-form" class="admin-form">
+              <input id="area-id" type="hidden">
+              <input id="area-current-photo" type="hidden">
+              <label>Area name / section number<input id="area-number" maxlength="80" required placeholder="Administrator-configured area name"></label>
+              <label>Category<select id="area-category" required></select></label>
+              <label>Stadium level<select id="area-level" required><option value="">Select a level</option><option>Level 1</option><option>Level 2</option><option>Level 3</option></select></label>
+              <label>Price (KSh)<input id="area-price" type="number" min="0" step="1" required></label>
+              <label>Seating capacity<input id="area-capacity" type="number" min="1" max="60000" step="1" required></label>
+              <label>Sale status<select id="area-sale-status"><option value="soon">Not yet on sale</option><option value="on_sale">On sale</option><option value="closed">Sales closed</option></select></label>
+              <label>Display order<input id="area-order" type="number" min="0" step="1" value="0" required></label>
+              <label>Reuse uploaded photograph<select id="area-photo-library"><option value="">No photograph selected</option></select></label>
+              <label>Upload one photo (JPEG, PNG, WebP; max 5 MB)<input id="area-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label>Or paste an image address<input id="area-photo-url" type="url" inputmode="url" placeholder="https://example.com/stadium-photo.jpg" autocomplete="url"></label>
+              <p class="seat-generator-help">Use a direct HTTPS image address. It will display as a photo and will not open or link to its source website.</p>
+              <label>Crop shape<select id="photo-crop-ratio"><option value="16:9">Wide · 16:9</option><option value="4:3">Classic · 4:3</option><option value="1:1">Square · 1:1</option><option value="original">Original shape</option></select></label>
+              <div id="photo-crop-controls" class="photo-crop-controls" hidden>
+                <label>Horizontal crop focus<input id="photo-crop-x" type="range" min="0" max="100" value="50"></label>
+                <label>Vertical crop focus<input id="photo-crop-y" type="range" min="0" max="100" value="50"></label>
+              </div>
+              <div id="area-photo-preview-wrap" class="area-photo-preview-wrap" hidden>
+                <img id="area-photo-preview" alt="Preview of the selected seating-area photograph">
+                <p class="seat-generator-help">The original upload is kept unchanged; the preview is cropped and resized for display.</p>
+              </div>
+              <p id="area-photo-current" class="seat-generator-help"></p>
+              <div class="admin-list-actions">
+                <button class="admin-button" type="submit">Save area</button>
+                <button class="admin-button secondary" id="clear-area-form" type="button">Clear</button>
+                <button class="admin-button danger" id="delete-area" type="button" hidden>Delete area</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="admin-card" style="margin-top:22px">
+          <h3>Inventory by stadium level</h3>
+          <div id="inventory-summary" class="inventory-summary" aria-live="polite"></div>
+          <h3 class="admin-inventory-list-title">Areas for this event</h3>
+          <div id="area-list" class="admin-card-list"></div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="seats-panel" role="tabpanel" hidden>
+        <div class="admin-card">
+          <label>Seating area<select id="seat-area-select"><option value="">Select an area</option></select></label>
+          <p id="seat-inventory-summary" class="seat-generator-help">Create an area before adding seats.</p>
+          <div class="seat-page-controls" id="admin-seat-pagination" hidden>
+            <button type="button" class="admin-button secondary" id="admin-seat-prev">Previous seats</button>
+            <span id="admin-seat-page-label" class="seat-generator-help"></span>
+            <button type="button" class="admin-button secondary" id="admin-seat-next">Next seats</button>
+          </div>
+        </div>
+        <div class="admin-grid" style="margin-top:20px">
+          <div class="admin-card">
+            <h3>Add one seat</h3>
+            <form id="single-seat-form" class="admin-form">
+              <label>Row<input id="single-row" maxlength="20" required></label>
+              <label>Seat number<input id="single-seat-number" maxlength="20" required></label>
+              <button class="admin-button" type="submit">Add seat</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Generate seats by row</h3>
+            <form id="generate-seats-form" class="admin-form">
+              <label>Rows (one per line: row, first seat, last seat)
+                <textarea id="seat-row-ranges" required placeholder="Enter manually configured row ranges here"></textarea>
+              </label>
+              <p class="seat-generator-help">Generation is verified before saving: duplicate row/seat combinations reject the entire batch. Maximum 100 rows and 501 numbers per row, up to 10,000 seats per batch.</p>
+              <button class="admin-button" type="submit">Generate seats</button>
+            </form>
+          </div>
+        </div>
+        <div class="admin-card" style="margin-top:20px">
+          <h3>Seat inventory</h3>
+          <div class="admin-table-wrap">
+            <table class="admin-table"><thead><tr><th>Row</th><th>Seat</th><th>Status</th><th>Actions</th></tr></thead><tbody id="seat-list"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="payments-panel" role="tabpanel" hidden>
+        <div class="admin-card">
+          <h3>Submitted payment references</h3>
+          <p class="seat-generator-help">Manual references remain pending until an administrator reviews them. Approval does not automatically verify a transfer with M-Pesa.</p>
+          <div id="payment-list" class="admin-card-list"></div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="bookings-panel" role="tabpanel" hidden>
+        <div class="admin-grid">
+          <div class="admin-card"><h3>Bookings</h3><div id="booking-list" class="admin-card-list"></div></div>
+          <div class="admin-card"><h3>Customers</h3><div id="customer-list" class="admin-card-list"></div></div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="settings-panel" role="tabpanel" hidden>
+        <div class="admin-card">
+          <h3>Manual payment settings</h3>
+          <form id="settings-form" class="admin-form">
+            <label>Active payment method
+              <select id="active-payment-provider">
+                <option value="manual">Manual payment (M-Pesa / configured instructions)</option>
+                <option value="paystack">Paystack secure checkout (test mode)</option>
+              </select>
+            </label>
+            <p id="paystack-configuration-status" class="seat-generator-help"></p>
+            <label>Payment method name<input id="provider-name" maxlength="80" required></label>
+            <label>Business / Paybill number<input id="business-number" maxlength="50" required></label>
+            <label>Account number<input id="account-number" maxlength="80" required></label>
+            <label>Customer instructions<textarea id="instructions" maxlength="1000"></textarea></label>
+            <label><span><input id="enabled" type="checkbox"> Enable manual payment</span></label>
+            <hr>
+            <h4>Optional international payment instructions</h4>
+            <p class="seat-generator-help">Leave disabled until you have configured a real alternative payment method. Submissions still use the existing manual review process.</p>
+            <label>Customer payment instructions<textarea id="international-instructions" maxlength="2000"></textarea></label>
+            <label><span><input id="international-enabled" type="checkbox"> Show and accept this option</span></label>
+            <button class="admin-button" type="submit">Save payment settings</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="website-panel" role="tabpanel" hidden data-admin-only>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3>Contact and support</h3>
+            <form id="site-settings-form" class="admin-form">
+              <p>The official enquiry email is <strong>TalantasportsStadia@gmail.com</strong>; its subject is fixed as “Talanta Sports City Enquiry”. Phone numbers and Telegram usernames are not shown as page text. Only enter contact links intended for public use.</p>
+              <label><span><input id="contact-us-visible" type="checkbox"> Show Contact Us</span></label>
+              <label><span><input id="help-support-visible" type="checkbox"> Show Help & Support</span></label>
+              <label><span><input id="email-inquiry-visible" type="checkbox"> Show Inquire by Email</span></label>
+              <label><span><input id="whatsapp-visible" type="checkbox"> Show Chat on WhatsApp</span></label>
+              <label>Public WhatsApp link<input id="whatsapp-url" type="url" maxlength="500" placeholder="https://wa.me/…"></label>
+              <label><span><input id="telegram-visible" type="checkbox"> Show Message on Telegram</span></label>
+              <label>Public Telegram link<input id="telegram-url" type="url" maxlength="500" placeholder="https://t.me/…"></label>
+              <label>Help & support information<textarea id="support-information" maxlength="2000"></textarea></label>
+              <button class="admin-button" type="submit">Save contact settings</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Plan Your Visit to Kenya</h3>
+            <form id="visit-settings-form" class="admin-form">
+              <label>Stadium location<textarea id="venue-location" maxlength="500"></textarea></label>
+              <label>Directions link<input id="directions-url" type="url" maxlength="500"></label>
+              <label>Accommodation information<textarea id="accommodation-information" maxlength="2000"></textarea></label>
+              <label>Official Kenya eTA / visa information link<input id="visa-url" type="url" maxlength="500" required></label>
+              <label>Visitor guidance<textarea id="visitor-guidance" maxlength="2000"></textarea></label>
+              <button class="admin-button" type="submit">Save visitor information</button>
+            </form>
+          </div>
+        </div>
+        <div class="admin-card" style="margin-top:20px">
+          <h3>Customer enquiries</h3>
+          <p class="seat-generator-help">Enquiries are stored for the support team. The site does not send email from this form.</p>
+          <div id="enquiry-list" class="admin-card-list"></div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="staff-panel" role="tabpanel" hidden>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3>Add an administrator or staff account</h3>
+            <form id="staff-form" class="admin-form">
+              <label>Username<input id="staff-username" maxlength="80" required></label>
+              <label>Temporary password (minimum 12 characters)<input id="staff-password" type="password" minlength="12" maxlength="256" required></label>
+              <label>Role<select id="staff-role"><option value="staff">Staff</option><option value="admin">Administrator</option></select></label>
+              <button class="admin-button" type="submit">Create account</button>
+            </form>
+          </div>
+          <div class="admin-card"><h3>Accounts</h3><div id="staff-list" class="admin-card-list"></div></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

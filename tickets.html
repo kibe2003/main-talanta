@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b17">
+  <title>My tickets | Talanta Sports City</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .tickets-page{max-width:980px;margin:0 auto;padding:125px 24px 70px}
+    .tickets-heading{margin:0 auto 30px;text-align:center;max-width:680px}
+    .tickets-heading h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,6vw,58px);font-weight:500;margin:10px 0}
+    .ticket-status,.ticket-card{background:#fff;border:1px solid var(--line);padding:24px;margin:18px 0}
+    .ticket-status{line-height:1.6}
+    .ticket-status.error{color:#842b25;background:#fce8e7}
+    .ticket-booking-ref{font-weight:800;letter-spacing:.04em}
+    .ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+    .ticket-card{margin:0;display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:center}
+    .ticket-card h2{font-size:21px;margin:0 0 8px}
+    .ticket-card p{margin:6px 0;line-height:1.5}
+    .ticket-qr{width:150px;height:150px;object-fit:contain}
+    .ticket-reference{font-size:13px;color:#51645b;overflow-wrap:anywhere}
+    .ticket-actions{display:flex;justify-content:center;gap:12px;margin:24px 0}
+    .ticket-help{text-align:center;color:#51645b;line-height:1.6}
+    .ticket-check{display:inline-block;margin-top:8px;font-size:14px}
+    @media(max-width:520px){.tickets-page{padding:105px 16px 50px}.ticket-card{grid-template-columns:1fr;text-align:center}.ticket-qr{grid-row:1;width:180px;height:180px;justify-self:center}}
+    @media print{.topbar,.tickets-heading,.ticket-actions,.ticket-help{display:none!important}.tickets-page{padding:0;max-width:none}.ticket-card{break-inside:avoid;border:1px solid #777}.ticket-grid{display:block}.ticket-card{margin:10px 0}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>TALANTA<br><small>SPORTS CITY</small></span></a>
+    <nav><a class="ticket-btn" href="help.html">Help & support</a></nav>
+  </header>
+  <main class="tickets-page">
+    <div class="tickets-heading">
+      <p class="eyebrow">Your matchday pass</p>
+      <h1>My tickets</h1>
+      <p>Keep this private link safe. Present each ticket QR code at the stadium entrance.</p>
+    </div>
+    <div id="ticket-status" class="ticket-status" role="status" aria-live="polite">Loading your booking…</div>
+    <div id="ticket-summary" hidden></div>
+    <div id="ticket-grid" class="ticket-grid"></div>
+    <div class="ticket-actions" id="ticket-actions" hidden>
+      <button class="admin-button" id="print-tickets" type="button">Print tickets</button>
+      <a class="admin-button secondary" href="index.html">Return to event page</a>
+    </div>
+    <p class="ticket-help">A separate QR code is issued for each seat. Do not share your private ticket link or QR codes.</p>
+  </main>
+  <script src="tickets.js"></script>
+</body>
+</html>

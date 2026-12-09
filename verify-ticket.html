@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b17">
+  <title>Ticket validation | Talanta Sports City</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .verify-page{max-width:700px;margin:0 auto;padding:150px 24px 70px}
+    .verify-card{background:#fff;border:1px solid var(--line);padding:clamp(24px,6vw,48px);text-align:center}
+    .verify-card h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,6vw,52px);font-weight:500}
+    .verify-result{font-size:18px;line-height:1.7}
+    .verify-valid{color:#17643e;font-weight:800}
+    .verify-invalid{color:#842b25;font-weight:800}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>TALANTA<br><small>SPORTS CITY</small></span></a>
+  </header>
+  <main class="verify-page">
+    <section class="verify-card">
+      <p class="eyebrow">Stadium entry</p>
+      <h1>Ticket validation</h1>
+      <div id="verify-result" class="verify-result" role="status" aria-live="polite">Checking ticket…</div>
+    </section>
+  </main>
+  <script src="verify-ticket.js"></script>
+</body>
+</html>

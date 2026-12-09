@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual payment | Talanta Sports City</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .payment-layout{max-width:1080px;margin:0 auto;padding:125px 24px 70px}
+    .payment-layout h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,5vw,52px);font-weight:500}
+    .payment-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:28px}
+    .payment-card{border:1px solid var(--line);padding:28px;background:#fff}
+    .payment-card h2{margin-top:0;font-size:21px}
+    .payment-number{font-size:28px;font-weight:bold;margin:5px 0 18px}
+    .payment-form label{display:block;font-weight:bold;margin:18px 0 7px}
+    .payment-form input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);font:inherit}
+    .payment-note{background:#f3f1e8;padding:16px;line-height:1.55}
+    .payment-result{margin-top:20px;padding:18px;background:#e8f1e9;line-height:1.6}
+    .payment-result.error{background:#fce8e7;color:#842b25}
+    .payment-form button{margin-top:22px}
+    .payment-seats{line-height:1.7}
+    .reservation-clock{font-weight:800;color:#9b4a31}
+    .payment-back{display:inline-block;margin-top:20px;font-weight:700}
+    @media(max-width:700px){.payment-columns{grid-template-columns:1fr}.payment-layout{padding-top:100px}}
+    .payment-copy-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .payment-copy-row .payment-number{overflow-wrap:anywhere}
+    .copy-button,.payment-method-choice{border:1px solid var(--line);background:#fff;padding:10px 14px;cursor:pointer;font-weight:700}
+    .copy-all-button{width:100%;margin:16px 0 8px;padding:13px;border:0;background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+    .payment-copy-status,.contact-input-help{min-height:1.4em;font-size:13px}
+    .payment-total{font-size:20px;font-weight:800}
+    .payment-method-options{display:grid;gap:8px;margin:15px 0}
+    .payment-method-choice{display:flex;align-items:center;gap:10px;text-align:left}
+    .contact-method-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .payment-form select{width:100%;height:48px;padding:0 10px;border:1px solid var(--line);background:#fff;font:inherit}
+    .payment-form .field-group{margin-top:18px}
+    .payment-form .field-group>label{margin-top:0}
+    @media(max-width:480px){.payment-layout{padding-left:16px;padding-right:16px}.payment-card{padding:20px}.payment-copy-row{align-items:flex-start;flex-direction:column}.contact-method-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>TALANTA<br><small>SPORTS CITY</small></span></a>
+    <nav><a class="ticket-btn" href="seat.html" id="change-seats">Change seats</a></nav>
+  </header>
+  <main class="payment-layout">
+    <p class="eyebrow">Checkout · Manual payment verification</p>
+    <h1>Complete your booking</h1>
+    <p id="order-summary" aria-live="polite">Checking your seat reservation…</p>
+    <p id="reservation-expiry" hidden>Your seat hold expires in <span class="reservation-clock" id="reservation-clock"></span>.</p>
+    <div id="payment-disabled" hidden class="payment-note"></div>
+    <a class="payment-back" id="return-to-seats" href="seat.html">← Return to seat selection</a>
+    <div id="payment-columns" class="payment-columns" hidden>
+      <section class="payment-card">
+        <h2 id="payment-instructions-heading">Payment instructions</h2>
+        <div id="mpesa-payment-details">
+          <p class="eyebrow" id="provider-name"></p>
+          <div class="payment-copy-row"><div><p>Paybill / business number</p><p class="payment-number" id="business-number"></p></div><button class="copy-button" type="button" data-copy="business">Copy</button></div>
+          <div class="payment-copy-row"><div><p>Account number</p><p class="payment-number" id="account-number"></p></div><button class="copy-button" type="button" data-copy="account">Copy</button></div>
+          <p id="instructions"></p>
+        </div>
+        <button id="copy-all-payment-details" class="copy-all-button" type="button">Copy all payment details</button>
+        <p id="payment-copy-status" class="payment-copy-status" role="status" aria-live="polite"></p>
+        <div id="international-payment-instructions" class="payment-note" hidden></div>
+        <div class="payment-note">Manual payment submissions are pending until the ticketing team confirms receipt. Your ticket link becomes active once the booking is confirmed.</div>
+      </section>
+      <section class="payment-card">
+        <h2 id="payment-form-heading">Submit payment reference</h2>
+        <p class="payment-seats" id="reserved-seats"></p>
+        <p class="payment-total" id="payment-total"></p>
+        <div id="payment-method-options" class="payment-method-options" hidden>
+          <label class="payment-method-choice" id="mpesa-payment-option"><input type="radio" name="paymentMethod" value="mpesa" checked> Manual M-Pesa</label>
+          <label class="payment-method-choice" id="international-payment-option"><input type="radio" name="paymentMethod" value="international"> Alternative international instructions</label>
+        </div>
+        <form id="payment-form" class="payment-form">
+          <label for="customer-name">Name</label><input id="customer-name" name="customerName" maxlength="120" autocomplete="name" required>
+          <label for="contact-method">Contact method</label>
+          <select id="contact-method" name="contactMethod"><option value="phone">International phone number</option><option value="email">Email address</option></select>
+          <div id="phone-contact-fields" class="field-group">
+            <label for="country-code">Country calling code</label>
+            <select id="country-code" name="countryCode">
+              <option value="+254">Kenya (+254)</option><option value="+255">Tanzania (+255)</option><option value="+256">Uganda (+256)</option>
+              <option value="+250">Rwanda (+250)</option><option value="+257">Burundi (+257)</option><option value="+251">Ethiopia (+251)</option>
+              <option value="+252">Somalia (+252)</option><option value="+211">South Sudan (+211)</option><option value="+27">South Africa (+27)</option>
+              <option value="+234">Nigeria (+234)</option><option value="+233">Ghana (+233)</option><option value="+20">Egypt (+20)</option>
+              <option value="+212">Morocco (+212)</option><option value="+44">United Kingdom (+44)</option><option value="+353">Ireland (+353)</option>
+              <option value="+33">France (+33)</option><option value="+49">Germany (+49)</option><option value="+31">Netherlands (+31)</option>
+              <option value="+34">Spain (+34)</option><option value="+39">Italy (+39)</option><option value="+41">Switzerland (+41)</option>
+              <option value="+46">Sweden (+46)</option><option value="+47">Norway (+47)</option><option value="+45">Denmark (+45)</option>
+              <option value="+971">United Arab Emirates (+971)</option><option value="+966">Saudi Arabia (+966)</option><option value="+91">India (+91)</option>
+              <option value="+86">China (+86)</option><option value="+81">Japan (+81)</option><option value="+65">Singapore (+65)</option>
+              <option value="+61">Australia (+61)</option><option value="+64">New Zealand (+64)</option><option value="+1">United States / Canada (+1)</option>
+              <option value="+52">Mexico (+52)</option><option value="+55">Brazil (+55)</option><option value="+54">Argentina (+54)</option>
+              <option value="+90">Türkiye (+90)</option><option value="+92">Pakistan (+92)</option><option value="+62">Indonesia (+62)</option>
+              <option value="+63">Philippines (+63)</option><option value="+66">Thailand (+66)</option><option value="+852">Hong Kong (+852)</option>
+              <option value="+972">Israel (+972)</option><option value="+974">Qatar (+974)</option><option value="+60">Malaysia (+60)</option>
+              <option value="+7">Russia / Kazakhstan (+7)</option><option value="+380">Ukraine (+380)</option><option value="other">Other country code</option>
+            </select>
+            <label id="other-country-code-label" for="other-country-code" hidden>Enter country calling code (for example, +358)</label>
+            <input id="other-country-code" name="otherCountryCode" type="tel" maxlength="4" placeholder="+358" hidden>
+            <label for="contact-phone">Phone number without country code</label>
+            <input id="contact-phone" name="phone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel-national" placeholder="712 345 678" required>
+          </div>
+          <div id="email-contact-fields" class="field-group" hidden>
+            <label for="contact-email">Email address</label>
+            <input id="contact-email" name="email" type="email" maxlength="254" autocomplete="email" disabled>
+          </div>
+          <label for="transaction-reference" id="transaction-reference-label">M-Pesa transaction reference</label>
+          <input id="transaction-reference" name="transactionReference" maxlength="100" required>
+          <button type="submit" class="wide">Submit for verification</button>
+        </form>
+      </section>
+    </div>
+    <div id="payment-result" class="payment-result" hidden aria-live="polite"></div>
+  </main>
+  <script>
+    const columns = document.querySelector("#payment-columns");
+    const result = document.querySelector("#payment-result");
+    const summary = document.querySelector("#order-summary");
+    const paymentDisabled = document.querySelector("#payment-disabled");
+    const form = document.querySelector("#payment-form");
+    const submitButton = form.querySelector("button");
+    const returnLink = document.querySelector("#return-to-seats");
+    const changeSeatsLink = document.querySelector("#change-seats");
+    const pageParameters = new URLSearchParams(window.location.search);
+    let reservation;
+    let holdDetails;
+    let expiryTimer;
+    let paymentSettings;
+    let selectedPaymentMethod = "mpesa";
+    const savedTicketLinksKey = "talanta-ticket-links";
+
+    function rememberTicketLink(ticketUrl, bookingReference) {
+      const link = new URL(ticketUrl, window.location.origin);
+      if (link.origin !== window.location.origin || link.pathname !== "/tickets.html" ||
+          !/^[a-f0-9]{64}$/.test(link.hash.slice(1))) {
+        throw new Error("The private ticket link could not be created.");
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(savedTicketLinksKey) || "[]");
+        const links = Array.isArray(saved) ? saved : [];
+        const updated = [{
+          href: link.href,
+          bookingReference,
+          savedAt: new Date().toISOString()
+        }, ...links.filter(item => item && item.href !== link.href)].slice(0, 20);
+        localStorage.setItem(savedTicketLinksKey, JSON.stringify(updated));
+      } catch (error) {
+        console.warn("Could not save this ticket link in the browser:", error);
+      }
+      return link.href;
+    }
+
+    function showTicketLink(href, label) {
+      const link = document.createElement("a");
+      link.className = "admin-button";
+      link.href = href;
+      link.textContent = label;
+      result.append(document.createElement("br"), link);
+    }
+
+    function showUnavailable(message) {
+      summary.textContent = message;
+      paymentDisabled.textContent = message;
+      paymentDisabled.hidden = false;
+      columns.hidden = true;
+    }
+
+    function updateExpiry() {
+      const seconds = Math.max(0, Math.floor((Date.parse(holdDetails.expiresAt) - Date.now()) / 1000));
+      const minutes = Math.floor(seconds / 60);
+      const remainder = seconds % 60;
+      document.querySelector("#reservation-clock").textContent =
+        `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+      if (seconds === 0) {
+        window.clearInterval(expiryTimer);
+        showUnavailable("Your 10-minute seat reservation expired. Return to seat selection to choose again.");
+        submitButton.disabled = true;
+      }
+    }
+
+    async function loadReservation() {
+      try {
+        reservation = JSON.parse(sessionStorage.getItem("talanta-reservation") || "null");
+      } catch {
+        reservation = null;
+      }
+      if (!reservation || !reservation.eventId || !reservation.holdId || !reservation.accessToken) {
+        showUnavailable("Choose seats first to continue to payment.");
+        return false;
+      }
+      returnLink.href = `seat.html?event=${encodeURIComponent(reservation.eventId)}`;
+      changeSeatsLink.href = returnLink.href;
+      try {
+        const response = await fetch(`/api/reservations/${encodeURIComponent(reservation.holdId)}`, {
+          headers: { "X-Reservation-Token": reservation.accessToken },
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Your seat reservation is no longer available.");
+        holdDetails = data;
+        const total = `KSh ${Number(data.total).toLocaleString("en-KE")}`;
+        summary.textContent =
+          `${data.eventTitle} · ${data.areaNumber} (${data.category}${data.level ? `, ${data.level}` : ""}) · ${data.seats.length} ticket${data.seats.length === 1 ? "" : "s"} · ${data.seats.join(", ")} · ${total}`;
+        document.querySelector("#reserved-seats").textContent =
+          `${data.areaNumber} · ${data.seats.join(", ")} · Total ${total}`;
+        document.querySelector("#payment-total").textContent = `Total to pay: ${total}`;
+        document.querySelector("#reservation-expiry").hidden = false;
+        return true;
+      } catch (error) {
+        sessionStorage.removeItem("talanta-reservation");
+        showUnavailable(error.message);
+        return false;
+      }
+    }
+
+    async function loadPaymentSettings() {
+      try {
+        const response = await fetch("/api/payment-settings", { cache: "no-store" });
+        if (!response.ok) throw new Error("Payment details could not be loaded.");
+        const payment = await response.json();
+        const paystackActive = payment.activeProvider === "paystack";
+        const hasInternationalInstructions = payment.internationalEnabled && payment.internationalInstructions;
+        if (paystackActive && !payment.paystackConfigured) {
+          throw new Error("Paystack checkout is not configured. Please contact support.");
+        }
+        if (!paystackActive && !payment.enabled && !hasInternationalInstructions) {
+          throw new Error("Manual payment is currently unavailable. Please contact support.");
+        }
+        paymentSettings = payment;
+        document.querySelector("#provider-name").textContent = payment.providerName;
+        document.querySelector("#business-number").textContent = payment.businessNumber;
+        document.querySelector("#account-number").textContent = payment.accountNumber;
+        document.querySelector("#instructions").textContent = payment.instructions;
+        const internationalEnabled = Boolean(hasInternationalInstructions);
+        document.querySelector("#mpesa-payment-details").hidden = paystackActive || !payment.enabled;
+        document.querySelector("#payment-method-options").hidden =
+          paystackActive || !(payment.enabled && internationalEnabled);
+        document.querySelector("#mpesa-payment-option").hidden = !payment.enabled;
+        document.querySelector("#international-payment-option").hidden = paystackActive || !internationalEnabled;
+        document.querySelector("#international-payment-instructions").hidden =
+          paystackActive || !internationalEnabled;
+        document.querySelector("#copy-all-payment-details").hidden = paystackActive;
+        document.querySelector("#payment-copy-status").hidden = paystackActive;
+        if (paystackActive) {
+          document.querySelector("#payment-method-options").hidden = true;
+          document.querySelector("#mpesa-payment-details").hidden = true;
+          document.querySelector("#contact-method").hidden = true;
+          document.querySelector('label[for="contact-method"]').hidden = true;
+          document.querySelector("#phone-contact-fields").hidden = true;
+          document.querySelector("#contact-phone").disabled = true;
+          document.querySelector("#contact-phone").required = false;
+          document.querySelector("#email-contact-fields").hidden = false;
+          document.querySelector("#contact-email").disabled = false;
+          document.querySelector("#contact-email").required = true;
+          document.querySelector("#transaction-reference-label").hidden = true;
+          document.querySelector("#transaction-reference").hidden = true;
+          document.querySelector("#transaction-reference").required = false;
+          submitButton.textContent = "Continue to secure Paystack checkout";
+          document.querySelector("#payment-form-heading").textContent = "Customer details";
+          document.querySelector("#payment-instructions-heading").textContent = "Secure Paystack checkout";
+          document.querySelector(".payment-card:first-child .payment-note:last-child").textContent =
+            "You will be redirected to Paystack's secure test checkout. Tickets are confirmed only after the server verifies payment.";
+          selectedPaymentMethod = "paystack";
+        } else {
+          selectedPaymentMethod = payment.enabled ? "mpesa" : "international";
+          const selectedRadio = document.querySelector(`input[name="paymentMethod"][value="${selectedPaymentMethod}"]`);
+          if (selectedRadio) selectedRadio.checked = true;
+          setPaymentMethod(selectedPaymentMethod);
+        }
+        if (internationalEnabled && !paystackActive) {
+          document.querySelector("#international-payment-instructions").textContent =
+            `Alternative international payment instructions: ${payment.internationalInstructions}`;
+        }
+      } catch (error) {
+        showUnavailable(error.message);
+        throw error;
+      }
+    }
+
+    async function showPaystackResult() {
+      columns.hidden = true;
+      document.querySelector("#reservation-expiry").hidden = true;
+      changeSeatsLink.hidden = true;
+      summary.textContent = "Checking Paystack payment status…";
+      result.hidden = true;
+      const reference = pageParameters.get("reference") || "";
+      try {
+        const response = await fetch(`/api/paystack/status?reference=${encodeURIComponent(reference)}`, {
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Paystack payment status could not be loaded.");
+        returnLink.href = `seat.html?event=${encodeURIComponent(data.eventId)}`;
+        result.classList.remove("error");
+        if (data.status === "success" && data.bookingStatus === "confirmed") {
+          result.textContent = `Payment confirmed. Booking ${data.bookingReference} is confirmed and your tickets are ready.`;
+        } else if (data.status === "success" && data.bookingStatus === "awaiting_verification") {
+          result.textContent = `Paystack has confirmed payment for booking ${data.bookingReference}. Your tickets will be available from your private link after an administrator approves the payment.`;
+        } else if (data.status === "pending") {
+          result.textContent = `Paystack has not confirmed payment yet. Booking ${data.bookingReference} remains pending. Keep your private ticket link; it will become active after payment is verified and approved by an administrator.`;
+        } else {
+          result.textContent = `Paystack checkout was ${data.status}. No ticket was confirmed. Return to seat selection to try again.`;
+        }
+        let savedLink = "";
+        try {
+          const saved = JSON.parse(localStorage.getItem(savedTicketLinksKey) || "[]");
+          const match = Array.isArray(saved) && saved.find(item => item.bookingReference === data.bookingReference);
+          if (match) savedLink = match.href;
+        } catch (error) {
+          console.warn("Could not load the saved ticket link:", error);
+        }
+        if (savedLink && ["success", "pending"].includes(data.status)) {
+          showTicketLink(
+            savedLink,
+            data.status === "success" && data.bookingStatus === "confirmed"
+              ? "View and print your tickets"
+              : "Open your private ticket link"
+          );
+        }
+        result.hidden = false;
+      } catch (error) {
+        result.classList.add("error");
+        result.textContent = error.message;
+        result.hidden = false;
+      }
+    }
+
+    if (pageParameters.get("payment") === "paystack") {
+      sessionStorage.removeItem("talanta-reservation");
+      showPaystackResult();
+    } else {
+      Promise.all([loadReservation(), loadPaymentSettings()]).then(([reservationValid]) => {
+        if (!reservationValid) return;
+        columns.hidden = false;
+        updateExpiry();
+        expiryTimer = window.setInterval(updateExpiry, 1000);
+      }).catch(() => {});
+    }
+
+    function showCopyStatus(message, isError = false) {
+      const status = document.querySelector("#payment-copy-status");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    async function copyText(text) {
+      if (!text) throw new Error("There are no payment details to copy.");
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return;
+        } catch {
+          // Use the selection fallback for browsers that deny clipboard permission.
+        }
+      }
+      const temporary = document.createElement("textarea");
+      temporary.value = text;
+      temporary.setAttribute("readonly", "");
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      document.body.append(temporary);
+      temporary.select();
+      const copied = document.execCommand("copy");
+      temporary.remove();
+      if (!copied) throw new Error("Copy was blocked. Select and copy the payment details manually.");
+    }
+
+    const copyValues = {
+      business: () => paymentSettings && paymentSettings.businessNumber,
+      account: () => paymentSettings && paymentSettings.accountNumber,
+      all: () => paymentSettings && [
+        selectedPaymentMethod === "international"
+          ? "Alternative international payment instructions"
+          : paymentSettings.providerName,
+        selectedPaymentMethod === "international"
+          ? paymentSettings.internationalInstructions
+          : `Paybill / business number: ${paymentSettings.businessNumber}`,
+        selectedPaymentMethod === "international"
+          ? ""
+          : `Account number: ${paymentSettings.accountNumber}`,
+        selectedPaymentMethod === "international"
+          ? ""
+          : paymentSettings.instructions
+      ].filter(Boolean).join("\n")
+    };
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        try {
+          await copyText(copyValues[button.dataset.copy]());
+          showCopyStatus("Copied successfully.");
+        } catch (error) {
+          showCopyStatus(error.message, true);
+        }
+      });
+    }
+    document.querySelector("#copy-all-payment-details").addEventListener("click", async () => {
+      try {
+        await copyText(copyValues.all());
+        showCopyStatus("Copied successfully.");
+      } catch (error) {
+        showCopyStatus(error.message, true);
+      }
+    });
+
+    document.querySelector("#contact-method").addEventListener("change", event => {
+      const useEmail = event.currentTarget.value === "email";
+      document.querySelector("#phone-contact-fields").hidden = useEmail;
+      document.querySelector("#email-contact-fields").hidden = !useEmail;
+      document.querySelector("#contact-phone").disabled = useEmail;
+      document.querySelector("#contact-phone").required = !useEmail;
+      document.querySelector("#contact-email").disabled = !useEmail;
+      document.querySelector("#contact-email").required = useEmail;
+    });
+    document.querySelector("#country-code").addEventListener("change", event => {
+      const isOther = event.currentTarget.value === "other";
+      document.querySelector("#other-country-code").hidden = !isOther;
+      document.querySelector("#other-country-code-label").hidden = !isOther;
+      document.querySelector("#other-country-code").required = isOther;
+    });
+    function setPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      const international = method === "international";
+      document.querySelector("#international-payment-instructions").hidden = !international;
+      document.querySelector("#mpesa-payment-details").hidden = international;
+      document.querySelector("#transaction-reference-label").textContent =
+        international ? "Alternative payment reference" : "M-Pesa transaction reference";
+    }
+
+    for (const radio of document.querySelectorAll('input[name="paymentMethod"]')) {
+      radio.addEventListener("change", event => {
+        setPaymentMethod(event.currentTarget.value);
+      });
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!reservation || !holdDetails || submitButton.disabled) return;
+      submitButton.disabled = true;
+      result.hidden = true;
+      const fields = new FormData(form);
+      try {
+        let contact;
+        if (paymentSettings && paymentSettings.activeProvider === "paystack") {
+          contact = String(fields.get("email") || "").trim();
+        } else if (fields.get("contactMethod") === "email") {
+          contact = String(fields.get("email") || "").trim();
+        } else {
+          const callingCode = fields.get("countryCode") === "other"
+            ? String(fields.get("otherCountryCode") || "").trim()
+            : String(fields.get("countryCode") || "");
+          const digits = String(fields.get("phone") || "").replace(/\D/g, "").replace(/^0+/, "");
+          if (!/^\+[1-9]\d{0,2}$/.test(callingCode) || !digits) {
+            throw new Error("Choose a valid country calling code and enter your phone number.");
+          }
+          contact = `${callingCode}${digits}`;
+        }
+        const paystackActive = paymentSettings.activeProvider === "paystack";
+        const response = await fetch(paystackActive ? "/api/paystack/initialize" : "/api/manual-payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(paystackActive ? {
+            holdId: reservation.holdId,
+            accessToken: reservation.accessToken,
+            customerName: fields.get("customerName"),
+            email: contact
+          } : {
+            holdId: reservation.holdId,
+            accessToken: reservation.accessToken,
+            customerName: fields.get("customerName"),
+            contact,
+            transactionReference: fields.get("transactionReference"),
+            paymentMethod: selectedPaymentMethod
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not submit payment details.");
+        if (paystackActive) {
+          rememberTicketLink(data.ticketUrl, data.bookingReference);
+          sessionStorage.removeItem("talanta-reservation");
+          window.location.assign(data.authorizationUrl);
+          return;
+        }
+        result.classList.remove("error");
+        result.replaceChildren(document.createTextNode(
+          `Booking ${data.bookingReference} submitted for manual verification. Amount recorded: KSh ${Number(data.amount).toLocaleString()}. Your ticket will be available once payment is approved. Save this private link:`
+        ));
+        const ticketLink = rememberTicketLink(data.ticketUrl, data.bookingReference);
+        showTicketLink(ticketLink, "Save and view your tickets");
+        result.hidden = false;
+        form.hidden = true;
+        window.clearInterval(expiryTimer);
+        sessionStorage.removeItem("talanta-reservation");
+      } catch (error) {
+        if (paymentSettings && paymentSettings.activeProvider === "paystack") {
+          sessionStorage.removeItem("talanta-reservation");
+          showUnavailable(error.message);
+          return;
+        }
+        result.classList.add("error");
+        result.textContent = error.message;
+        result.hidden = false;
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

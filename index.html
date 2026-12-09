@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b17">
+  <meta name="description" content="Discover upcoming events at Talanta Sports City and choose your seats.">
+  <title>Talanta Sports City | Live Events</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="home-page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Talanta Sports City home">
+      <img src="assets/icon.png" alt="">
+      <span>TALANTA<br><small>SPORTS CITY</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link" href="#match">Match</a>
+      <a class="nav-link" href="#hospitality">Hospitality</a>
+      <a class="nav-link" href="#stadium">The stadium</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.5 8.5 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"/></svg>
+      </button>
+      <a class="ticket-btn" href="seat.html" data-event-link>Tickets <span aria-hidden="true">↗</span></a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPanel">
+        Menu <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </nav>
+  </header>
+  <div class="menu-panel" id="menuPanel" aria-label="Main menu">
+    <a href="#match">Match information</a>
+    <a href="seat.html" data-event-link>Buy tickets</a>
+    <a href="#hospitality">Hospitality</a>
+    <a href="#stadium">The stadium</a>
+    <a href="#plan-visit">Plan your visit</a>
+    <a href="help.html#contact-options" data-contact-action="contactUs" hidden>Contact Us</a>
+    <a href="help.html#support" data-contact-action="helpSupport" hidden>Help & Support</a>
+    <a href="login.html">Log in</a>
+  </div>
+
+  <main>
+    <section class="event-hero" id="match" aria-labelledby="match-title">
+      <img class="hero-bg" src="assets/stadium-plate-1440.webp" alt="">
+      <div class="hero-shade"></div>
+      <div class="hero-inner">
+        <div class="event-kicker"><span class="live-dot"></span> Live sport in Nairobi</div>
+        <p class="eyebrow">Upcoming event · Talanta Sports City</p>
+        <div class="match-card">
+          <div class="team">
+            <div class="crest crest-home"><img src="assets/icon.png" alt=""></div>
+            <span id="home-team-label">Home team</span>
+          </div>
+          <div class="match-copy">
+            <h1 id="match-title">Upcoming event</h1>
+            <p class="match-time"><time>Loading event details…</time></p>
+            <p class="match-venue">Venue details will appear here</p>
+          </div>
+          <div class="team">
+            <div class="crest crest-away"><img src="assets/icon.png" alt=""></div>
+            <span id="away-team-label">Away team</span>
+          </div>
+        </div>
+        <p id="event-load-status" class="event-load-status" role="status" aria-live="polite" hidden></p>
+        <div class="event-hero-bottom">
+          <div class="countdown-wrap">
+            <p class="countdown-label">Kick-off in</p>
+            <div class="countdown" data-countdown aria-label="Countdown to kick-off">
+              <div><strong data-countdown-days>--</strong><span>Days</span></div>
+              <div><strong data-countdown-hours>--</strong><span>Hours</span></div>
+              <div><strong data-countdown-minutes>--</strong><span>Minutes</span></div>
+              <div><strong data-countdown-seconds>--</strong><span>Seconds</span></div>
+            </div>
+          </div>
+          <div class="hero-action">
+            <a class="primary" href="seat.html" data-event-link>Choose your seats <span aria-hidden="true">→</span></a>
+            <p>Tickets from <strong id="event-price-from">Prices coming soon</strong></p>
+          </div>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#event-details"><span></span> Discover matchday</a>
+    </section>
+
+    <section class="event-details" id="event-details" aria-label="Match details">
+      <div class="event-detail"><span class="detail-icon" aria-hidden="true">◷</span><div><span class="detail-label">Event date</span><strong id="event-date-detail">Loading…</strong></div></div>
+      <div class="event-detail"><span class="detail-icon" aria-hidden="true">⌖</span><div><span class="detail-label">Venue</span><strong id="event-venue-detail">Loading…</strong></div></div>
+      <div class="event-detail"><span class="detail-icon" aria-hidden="true">◉</span><div><span class="detail-label">Starting from</span><strong id="event-starting-price">Prices coming soon</strong></div></div>
+      <a class="detail-link" href="seat.html" data-event-link>View ticket options <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="upcoming-events" id="upcoming-events" hidden aria-labelledby="upcoming-events-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">More live sport</p><h2 id="upcoming-events-title">Upcoming events</h2></div>
+      </div>
+      <div class="upcoming-event-grid" id="upcoming-event-grid"></div>
+    </section>
+
+    <section class="stadium section" id="stadium">
+      <div class="stadium-photo">
+        <img src="assets/exterior-1200.webp" alt="Raila Odinga International Stadium in Nairobi">
+        <span class="photo-caption">Nairobi's new home for world-class sport</span>
+      </div>
+      <div class="stadium-copy">
+        <p class="eyebrow">A stadium made for moments</p>
+        <h2>Where the world's game meets Nairobi.</h2>
+        <p>Welcome to Raila Odinga International Stadium, a 60,000-seat venue built for the passion of sport and the energy of live entertainment.</p>
+        <div class="stats">
+          <div><strong>60,000</strong><span>seats</span></div>
+          <div><strong>Ngong Rd</strong><span>Nairobi</span></div>
+          <div><strong>AFCON</strong><span>2027 co-host</span></div>
+        </div>
+        <a class="text-link" href="help.html">Discover the stadium <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="film-feature" aria-labelledby="film-title">
+      <div class="film-image">
+        <img src="assets/exterior-1200.webp" alt="The exterior of Raila Odinga International Stadium">
+        <a class="play-link" href="https://www.youtube.com/@TalantaSportsCity" target="_blank" rel="noopener noreferrer" aria-label="Open the official Talanta Sports City YouTube channel">
+          <span class="play-icon" aria-hidden="true">▶</span>
+        </a>
+        <span class="film-caption">Talanta Sports City · Nairobi</span>
+      </div>
+      <div class="film-copy">
+        <p class="eyebrow">Feel the atmosphere</p>
+        <h2 id="film-title">A new stage for the beautiful game.</h2>
+        <p>Discover the home of live sport and experience matchday at Talanta Sports City.</p>
+        <a class="text-link" href="https://www.youtube.com/@TalantaSportsCity" target="_blank" rel="noopener noreferrer">Watch on the official channel <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="hospitality section" id="hospitality">
+      <div class="section-heading">
+        <div><p class="eyebrow">Make matchday yours</p><h2>Hospitality</h2></div>
+        <p>Make the occasion unforgettable with an elevated matchday experience.</p>
+      </div>
+      <div class="hospitality-grid">
+        <a class="package gold" href="gold.html">
+          <div class="package-head"><span class="package-number">01 / H01–H05</span><strong>Gold</strong><span>Elevated matchday hospitality</span></div>
+          <div class="package-body"><h3>Gold Hospitality</h3><p>Enjoy a premium welcome and a reserved seat for the match.</p><ul><li>VIP stadium entrance</li><li>Gold Hospitality Suite access</li></ul><span class="package-link">Explore Gold <span aria-hidden="true">→</span></span></div>
+        </a>
+        <a class="package platinum" href="vip.html" data-event-link>
+          <div class="package-head"><span class="package-number">PREMIUM TICKET CATEGORY</span><strong>Platinum</strong><span>Premium ticket category</span></div>
+          <div class="package-body"><h3>Platinum Tickets</h3><p>Pricing, seating level, photographs and availability are set for each event.</p><ul><li>Choose from published seats</li><li>See the total before checkout</li></ul><span class="package-link">Explore Platinum tickets <span aria-hidden="true">→</span></span></div>
+        </a>
+        <a class="package skybox" href="skybox.html">
+          <div class="package-head"><span class="package-number">03 / PRIVATE BOX</span><strong>Skybox</strong><span>Your own matchday suite</span></div>
+          <div class="package-body"><h3>Skybox</h3><p>Make it a private occasion with a box reserved for your group.</p><ul><li>Private stadium experience</li><li>Every seat in the box is yours</li></ul><span class="package-link">Enquire by email <span aria-hidden="true">→</span></span></div>
+        </a>
+      </div>
+    </section>
+
+    <section class="getting section" id="plan-visit">
+      <div class="section-heading">
+        <div><p class="eyebrow">For local and international visitors</p><h2>Plan Your Visit to Kenya</h2></div>
+        <p>Find venue and visitor information to help plan your matchday. Check official travel guidance before you go.</p>
+      </div>
+      <div class="good-grid visit-grid">
+        <article><h3>Stadium location & directions</h3><p id="visit-location">Loading stadium location…</p><a class="text-link" id="visit-directions" target="_blank" rel="noopener noreferrer" hidden>Get directions ↗</a></article>
+        <article><h3>Accommodation</h3><p id="visit-accommodation">Loading accommodation information…</p></article>
+        <article><h3>Kenya visa information</h3><p>Check the official Kenya Electronic Travel Authorisation information before travelling.</p><a class="text-link" id="visit-visa" href="https://www.etakenya.go.ke/" target="_blank" rel="noopener noreferrer">Official Kenya eTA information ↗</a></article>
+        <article><h3>Visitor guidance</h3><p id="visit-guidance">Loading visitor guidance…</p></article>
+      </div>
+    </section>
+
+    <section class="faq section">
+      <div class="section-heading">
+        <div><p class="eyebrow">Here to help</p><h2>Matchday questions</h2></div>
+        <a class="text-link" href="help.html">Visit help and contact <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="accordion">
+        <details><summary>How do I receive my tickets?</summary><p>Save the private ticket link shown after checkout. For manual M-Pesa payments, the link displays your individual seat QR codes once the ticketing team approves the payment. With Paystack, tickets appear after the payment is verified.</p></details>
+        <details><summary>How do I use my ticket?</summary><p>Open your private ticket link and present the QR code for your seat at the stadium entrance. Keep each QR code private and save the link somewhere you can access on matchday.</p></details>
+        <details><summary>Can I sit next to my friends?</summary><p>Choose your preferred seats on the seat selection page. Adjacent availability will be shown there.</p></details>
+        <details><summary>What does “No re-entry” mean?</summary><p>Once your ticket is scanned at the stadium, you will not be allowed to leave and return using the same ticket.</p></details>
+        <details><summary>How can I pay?</summary><p>Checkout displays the payment method currently available for the event. Manual M-Pesa references are checked by the ticketing team; Paystack payments are confirmed electronically.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer id="footer"></footer>
+  <script src="script.js"></script>
+</body>
+</html>

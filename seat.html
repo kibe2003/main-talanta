@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b17">
+  <title>Choose seats | Talanta Sports City</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="seat-page">
+  <header class="seat-topbar">
+    <a class="brand" href="index.html" aria-label="Talanta Sports City home">
+      <img src="assets/icon.png" alt="">
+      <span>TALANTA<br><small>SPORTS CITY</small></span>
+    </a>
+    <nav aria-label="Seat selection navigation">
+      <a href="index.html" id="match-link">Match information</a>
+      <a class="ticket-btn" href="login.html">My tickets</a>
+    </nav>
+  </header>
+
+  <main class="seat-layout">
+    <section class="seat-hero">
+      <div>
+        <p class="eyebrow" id="event-meta">Talanta Sports City · Ticket selection</p>
+        <h1 id="event-title">Choose your seats</h1>
+        <p id="event-details">Loading event and seating availability…</p>
+      </div>
+      <a class="seat-back" href="index.html" id="back-link">← Match information</a>
+    </section>
+
+    <section class="seat-workspace" aria-label="Seat selection">
+      <div class="seat-main">
+        <div class="seat-section-heading">
+          <div>
+            <p class="eyebrow">Explore the stadium</p>
+            <h2>Stadium seating levels</h2>
+          </div>
+          <div class="seat-filters">
+            <label>Category
+              <select id="category-filter"><option value="">All categories</option></select>
+            </label>
+            <label>Level
+              <select id="level-filter"><option value="">All levels</option></select>
+            </label>
+          </div>
+        </div>
+        <p id="area-message" class="seat-message" role="status" aria-live="polite"></p>
+        <div id="area-grid" class="area-grid" aria-live="polite"></div>
+        <section id="seat-picker" class="seat-picker" hidden aria-labelledby="seat-picker-title">
+          <div class="seat-picker-head">
+            <div>
+              <p class="eyebrow">Select individual seats</p>
+              <h2 id="seat-picker-title"></h2>
+            </div>
+            <button type="button" class="quiet-button" id="refresh-seats">Refresh availability</button>
+          </div>
+          <div class="seat-legend" aria-label="Seat availability legend">
+            <span><i class="legend-dot available"></i>Available</span>
+            <span><i class="legend-dot selected"></i>Selected</span>
+            <span><i class="legend-dot reserved"></i>Reserved</span>
+            <span><i class="legend-dot sold"></i>Sold / blocked</span>
+          </div>
+          <p id="seat-message" class="seat-message" role="status" aria-live="polite"></p>
+          <div class="seat-page-controls" id="public-seat-pagination" hidden>
+            <button type="button" class="quiet-button" id="public-seat-prev">Previous seats</button>
+            <span id="public-seat-page-label" class="seat-generator-help"></span>
+            <button type="button" class="quiet-button" id="public-seat-next">Next seats</button>
+          </div>
+          <div id="seat-grid" class="individual-seat-grid"></div>
+        </section>
+      </div>
+
+      <aside class="seat-summary" aria-labelledby="summary-title">
+        <p class="eyebrow">Your selection</p>
+        <h2 id="summary-title">Booking summary</h2>
+        <p id="summary-event" class="summary-event">Loading event…</p>
+        <div id="summary-seats" class="summary-seats">No seats selected</div>
+        <div class="summary-row"><span>Tickets</span><strong id="summary-count">0</strong></div>
+        <div class="summary-row"><span>Estimated total</span><strong id="summary-total">KSh 0</strong></div>
+        <p class="summary-note">Your selected seats are held for 10 minutes when you continue. Payment references are checked manually.</p>
+        <button type="button" class="wide" id="continue-button" disabled>Continue to payment</button>
+        <p id="checkout-message" class="seat-message" role="status" aria-live="polite"></p>
+      </aside>
+    </section>
+  </main>
+  <footer class="seat-footer"><span>Talanta Sports City</span><a href="help.html">Help and contact</a></footer>
+  <script src="seat.js"></script>
+</body>
+</html>
