@@ -149,6 +149,45 @@ may be left blank until the owner enters confirmed information.
 
 ## Hosting and security
 
+## Install as an app
+
+The hosted site is a Progressive Web App (PWA). It must be served over HTTPS
+(localhost is allowed for local testing). Open the public site, wait for the
+page to load, then use the browser's install control:
+
+- Chrome or Edge on Windows: open the browser menu and choose "Install app" or
+  "Install Talanta".
+- Chrome or Edge on Android: open the browser menu and choose "Install app" or
+  "Add to Home screen".
+- Safari on iPhone or iPad: tap Share, then "Add to Home Screen".
+
+The app uses a standalone window, supports offline loading of cached public
+pages, and is identified by the Talanta app icon. Ticket availability,
+checkout, bookings, and administrator operations still require a network
+connection. PWA installation does not make SQLite or uploaded photos persistent;
+continue to use the persistent storage settings described below.
+
+## Browser notifications
+
+Notification support requires HTTPS and VAPID keys. Generate keys locally with:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in the host's
+private environment settings. `VAPID_SUBJECT` should be a mailto address or
+the public HTTPS origin. Never expose the private key in frontend code.
+
+Visitors can enable notifications from the floating notification button.
+They receive published-event and event-update notifications. Administrators
+and staff who enable notifications while signed in receive new-payment and
+payment-verification alerts. After payment approval, a private ticket
+subscription receives an alert that the tickets are available. Customers
+must enable notifications while the private ticket link is open, or use the
+notification button on that page; browser notification permission is also
+required.
+
 Only the owner/super administrator can manage events, seating inventory,
 contact settings, visitor information, payment settings, and enquiry messages.
 Existing staff can continue to view booking operations and payment references,

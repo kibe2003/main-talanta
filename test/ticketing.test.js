@@ -729,6 +729,10 @@ test("event seating, reservations, payment review, and admin access", async t =>
   assert.equal(pendingTickets.response.status, 200);
   assert.equal(pendingTickets.data.status, "awaiting_verification");
   assert.equal(pendingTickets.data.tickets, undefined);
+  const bookingIdBeforeReview = app.db.prepare("SELECT booking_id FROM manual_payments WHERE id = ?")
+    .get(payment.data.paymentId).booking_id;
+  assert.equal(app.db.prepare("SELECT COUNT(*) AS count FROM issued_tickets WHERE booking_id = ?")
+    .get(bookingIdBeforeReview).count, 0);
   const bookedCounts = await request(`/api/events/${eventId}/areas/${area.areaId}/seats`);
   assert.equal(bookedCounts.data.counts.sold, 0);
   assert.equal(bookedCounts.data.counts.reserved, 1);

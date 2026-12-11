@@ -1,0 +1,24 @@
+{
+  "name": "Talanta Sports City",
+  "short_name": "Talanta",
+  "description": "Discover events, choose seats, and manage Talanta Sports City tickets.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#101b17",
+  "background_color": "#101b17",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

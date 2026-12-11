@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const QRCode = require("qrcode");
+const webPush = require("web-push");
 
 const root = __dirname;
 const dataDirectory = path.join(root, "data");
@@ -19,12 +20,15 @@ const officialVisaUrl = "https://www.etakenya.go.ke/";
 const publicFiles = new Set([
   "index.html", "seat.html", "seat.js", "payment.html", "admin.html", "admin.js", "login.html",
   "help.html", "gold.html", "vip.html", "skybox.html", "styles.css", "script.js",
-  "tickets.html", "tickets.js", "verify-ticket.html", "verify-ticket.js"
+  "tickets.html", "tickets.js", "verify-ticket.html", "verify-ticket.js",
+  "payment-complete.html", "manifest.webmanifest", "sw.js", "pwa.js"
 ]);
 const contentTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
@@ -586,11 +590,31 @@ function migrateDatabase(db) {
         ON issued_tickets (booking_id, issued_at);
     `);
   });
+
+  runMigration(db, 8, () => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        endpoint TEXT PRIMARY KEY,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        audience TEXT NOT NULL CHECK (audience IN ('public', 'admin', 'booking')),
+        booking_id TEXT REFERENCES bookings(booking_id) ON DELETE CASCADE,
+        admin_user_id TEXT REFERENCES admin_users(user_id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS push_subscriptions_audience
+        ON push_subscriptions (audience);
+      CREATE INDEX IF NOT EXISTS push_subscriptions_booking
+        ON push_subscriptions (booking_id);
+    `);
+  });
   const confirmedBookings = db.prepare("SELECT booking_id AS bookingId FROM bookings WHERE status = 'confirmed'").all();
   for (const booking of confirmedBookings) issueBookingTickets(db, booking.bookingId);
 }
 
 function issueBookingTickets(db, bookingId) {
+  if (!verifiedAndApprovedBooking(db, bookingId)) return false;
   const seats = db.prepare(`
     SELECT seat_id AS seatId FROM booking_seats
     WHERE booking_id = ? AND status = 'confirmed'
@@ -603,6 +627,27 @@ function issueBookingTickets(db, bookingId) {
   for (const seat of seats) {
     insert.run(randomId(), bookingId, seat.seatId, randomId(24), nowIso());
   }
+  return true;
+}
+
+function verifiedAndApprovedBooking(db, bookingId) {
+  const booking = db.prepare(`
+    SELECT b.status,
+           p.status AS paymentStatus,
+           p.payment_method AS paymentMethod,
+           pt.status AS paystackStatus
+    FROM bookings b
+    LEFT JOIN manual_payments p ON p.booking_id = b.booking_id
+    LEFT JOIN paystack_transactions pt ON pt.booking_id = b.booking_id
+    WHERE b.booking_id = ?
+  `).get(bookingId);
+  if (!booking || booking.status !== "confirmed" || booking.paymentStatus !== "approved") {
+    return false;
+  }
+  if (booking.paymentMethod === "paystack") {
+    return booking.paystackStatus === "success";
+  }
+  return true;
 }
 
 function hashPassword(password, salt) {
@@ -897,6 +942,38 @@ function createApplication(options = {}) {
   migrateDatabase(db);
   bootstrapAdmin(db);
 
+  const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || "").trim();
+  const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
+  const vapidSubject = (process.env.VAPID_SUBJECT || "").trim() || "mailto:admin@localhost";
+  const pushReady = Boolean(vapidPublicKey && vapidPrivateKey);
+  if (pushReady) {
+    webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+  }
+
+  async function sendPushNotifications(audience, payload, bookingId = null) {
+    if (!pushReady) return;
+    const subscriptions = bookingId
+      ? db.prepare(`
+          SELECT endpoint, p256dh, auth FROM push_subscriptions
+          WHERE audience = ? AND booking_id = ?
+        `).all(audience, bookingId)
+      : db.prepare(`
+          SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE audience = ?
+        `).all(audience);
+    await Promise.all(subscriptions.map(async subscription => {
+      try {
+        await webPush.sendNotification({
+          endpoint: subscription.endpoint,
+          keys: { p256dh: subscription.p256dh, auth: subscription.auth }
+        }, JSON.stringify(payload));
+      } catch (error) {
+        if (error.statusCode === 404 || error.statusCode === 410) {
+          db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(subscription.endpoint);
+        }
+      }
+    }));
+  }
+
   const paymentSettings = db.prepare(`
     SELECT provider_name AS providerName, business_number AS businessNumber,
            account_number AS accountNumber, instructions, enabled,
@@ -1045,6 +1122,13 @@ function createApplication(options = {}) {
         `).run(transaction.paymentId);
         return "success";
       });
+      if (result === "success") {
+        void sendPushNotifications("admin", {
+          title: "Paystack payment verified",
+          body: `Payment for booking ${transaction.bookingReference} is awaiting approval.`,
+          url: "/admin.html"
+        });
+      }
       return { status: result, bookingReference: transaction.bookingReference, eventId: transaction.eventId };
     }
     if (["failed", "abandoned"].includes(verified.status)) {
@@ -1375,6 +1459,9 @@ function createApplication(options = {}) {
             .run(bookingStatus, reviewedAt, payment.bookingId);
           db.prepare("UPDATE booking_seats SET status = ? WHERE booking_id = ?")
             .run(bookingStatus, payment.bookingId);
+          if (body.decision === "declined") {
+            db.prepare("DELETE FROM issued_tickets WHERE booking_id = ?").run(payment.bookingId);
+          }
           if (body.decision === "approved") {
             issueBookingTickets(db, payment.bookingId);
             const existingAccess = db.prepare(`
@@ -1397,6 +1484,13 @@ function createApplication(options = {}) {
         return { reviewed: true, status: body.decision };
       });
       if (result.error) return sendError(response, result.status, result.error);
+      if (result.reviewed && result.status === "approved" && paymentId) {
+        void sendPushNotifications("booking", {
+          title: "Your tickets are available",
+          body: "Payment approved. Open the app to view and print your tickets.",
+          url: result.ticketUrl || "/login.html"
+        }, db.prepare("SELECT booking_id AS bookingId FROM manual_payments WHERE id = ?").get(paymentId)?.bookingId);
+      }
       return sendJson(response, 200, result);
     }
 
@@ -1441,6 +1535,13 @@ function createApplication(options = {}) {
         }
         throw error;
       }
+      if ((body.status || "draft") === "published") {
+        void sendPushNotifications("public", {
+          title: "New event published",
+          body: body.title.trim(),
+          url: `/seat.html?event=${encodeURIComponent(body.eventId)}`
+        });
+      }
       return sendJson(response, 201, { eventId: body.eventId });
     }
 
@@ -1468,6 +1569,13 @@ function createApplication(options = {}) {
         nowIso(), eventId
       );
       if (!updated.changes) return sendError(response, 404, "Event not found.");
+      if (body.status === "published") {
+        void sendPushNotifications("public", {
+          title: "Event update",
+          body: body.title.trim(),
+          url: `/seat.html?event=${encodeURIComponent(eventId)}`
+        });
+      }
       return sendJson(response, 200, { saved: true });
     }
     if (eventMatch && method === "DELETE") {
@@ -1877,7 +1985,7 @@ function createApplication(options = {}) {
       const result = inTransaction(db, () => {
         const booking = db.prepare("SELECT status FROM bookings WHERE booking_id = ?").get(bookingId);
         if (!booking) return { error: "Booking not found.", statusCode: 404 };
-        if (booking.status !== "confirmed") {
+        if (booking.status !== "confirmed" || !verifiedAndApprovedBooking(db, bookingId)) {
           return { error: "Ticket access links are available only for confirmed bookings.", statusCode: 409 };
         }
         const accessToken = randomId(32);
@@ -1973,6 +2081,67 @@ function createApplication(options = {}) {
 
   async function handle(request, response) {
     const url = new URL(request.url, "http://localhost");
+    if (request.method === "GET" && url.pathname === "/api/push/vapid-public-key") {
+      return pushReady
+        ? sendJson(response, 200, { publicKey: vapidPublicKey })
+        : sendError(response, 503, "Browser notifications are not configured.");
+    }
+    if (request.method === "POST" && url.pathname === "/api/push/subscribe") {
+      if (!pushReady) return sendError(response, 503, "Browser notifications are not configured.");
+      const body = await readJson(request);
+      const subscription = body.subscription;
+      if (!subscription || typeof subscription.endpoint !== "string" ||
+          !subscription.keys || typeof subscription.keys.p256dh !== "string" ||
+          typeof subscription.keys.auth !== "string") {
+        return sendError(response, 400, "Provide a valid browser push subscription.");
+      }
+      const audience = body.audience === "admin" ? "admin" : body.audience === "booking" ? "booking" : "public";
+      let bookingId = null;
+      let adminUserId = null;
+      if (audience === "admin") {
+        const session = adminUserForRequest(request);
+        if (!session) return sendError(response, 401, "Sign in to enable administrator notifications.");
+        adminUserId = session.userId;
+      }
+      if (audience === "booking") {
+        const token = typeof body.accessToken === "string" ? body.accessToken : "";
+        if (!token) return sendError(response, 400, "A private ticket access token is required.");
+        const ticket = db.prepare(`
+          SELECT booking_id AS bookingId FROM ticket_access_tokens
+          WHERE token_hash = ?
+        `).get(sha256(token));
+        if (!ticket) return sendError(response, 404, "The private ticket link is invalid.");
+        bookingId = ticket.bookingId;
+      }
+      db.prepare(`
+        INSERT INTO push_subscriptions
+          (endpoint, p256dh, auth, audience, booking_id, admin_user_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(endpoint) DO UPDATE SET
+          p256dh = excluded.p256dh,
+          auth = excluded.auth,
+          audience = excluded.audience,
+          booking_id = excluded.booking_id,
+          admin_user_id = excluded.admin_user_id,
+          updated_at = excluded.updated_at
+      `).run(
+        subscription.endpoint,
+        subscription.keys.p256dh,
+        subscription.keys.auth,
+        audience,
+        bookingId,
+        adminUserId,
+        nowIso(),
+        nowIso()
+      );
+      return sendJson(response, 201, { subscribed: true });
+    }
+    if (request.method === "POST" && url.pathname === "/api/push/unsubscribe") {
+      const body = await readJson(request);
+      if (typeof body.endpoint !== "string") return sendError(response, 400, "Provide the push endpoint.");
+      db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(body.endpoint);
+      return sendJson(response, 200, { unsubscribed: true });
+    }
     if (request.method === "GET" && url.pathname === "/api/site-settings") {
       return sendJson(response, 200, getPublicSiteSettings());
     }
@@ -2171,7 +2340,7 @@ function createApplication(options = {}) {
         WHERE t.token_hash = ?
       `).get(sha256(body.accessToken));
       if (!booking) return sendError(response, 404, "This private ticket link is invalid.");
-      if (booking.status !== "confirmed") {
+      if (booking.status !== "confirmed" || !verifiedAndApprovedBooking(db, booking.bookingId)) {
         return sendJson(response, 200, {
           status: booking.status,
           bookingReference: booking.bookingReference,
@@ -2217,7 +2386,8 @@ function createApplication(options = {}) {
         return sendError(response, 400, "Ticket QR code is invalid.");
       }
       const ticket = db.prepare(`
-        SELECT t.ticket_id AS ticketId, b.booking_reference AS bookingReference,
+        SELECT t.ticket_id AS ticketId, b.booking_id AS bookingId,
+               b.booking_reference AS bookingReference,
                b.status AS bookingStatus, e.title AS eventTitle, e.starts_at AS startsAt,
                e.venue, a.area_number AS areaNumber, a.level,
                s.row_label AS rowLabel, s.seat_number AS seatNumber
@@ -2228,7 +2398,8 @@ function createApplication(options = {}) {
         JOIN seating_areas a ON a.area_id = s.area_id
         WHERE t.qr_code = ?
       `).get(body.code);
-      if (!ticket || ticket.bookingStatus !== "confirmed") {
+      if (!ticket || ticket.bookingStatus !== "confirmed" ||
+          !verifiedAndApprovedBooking(db, ticket.bookingId)) {
         return sendJson(response, 200, { valid: false });
       }
       return sendJson(response, 200, {
@@ -2547,6 +2718,11 @@ function createApplication(options = {}) {
         };
       });
       if (result.error) return sendError(response, result.status, result.error);
+      void sendPushNotifications("admin", {
+        title: "New payment submitted",
+        body: `Booking ${result.bookingReference} is awaiting payment review.`,
+        url: "/admin.html"
+      });
       return sendJson(response, 201, result);
     }
 
