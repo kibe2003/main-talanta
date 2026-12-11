@@ -6,6 +6,26 @@ const accessToken = window.location.hash.slice(1);
 let refreshTimer;
 let refreshAttempts = 0;
 
+function isEditableTarget(target) {
+  return target instanceof HTMLElement &&
+    (target.isContentEditable || target.matches("input, textarea, select"));
+}
+
+for (const eventName of ["copy", "cut", "paste"]) {
+  document.addEventListener(eventName, event => {
+    if (!isEditableTarget(event.target)) event.preventDefault();
+  });
+}
+
+document.addEventListener("contextmenu", event => {
+  if (!isEditableTarget(event.target)) event.preventDefault();
+});
+
+document.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || isEditableTarget(event.target)) return;
+  if (["c", "x", "v"].includes(event.key.toLowerCase())) event.preventDefault();
+});
+
 function showStatus(message, isError = false) {
   statusElement.textContent = message;
   statusElement.classList.toggle("error", isError);
@@ -83,12 +103,15 @@ async function loadTickets() {
       price.className = "ticket-reference";
       price.textContent = `KSh ${Number(ticket.price).toLocaleString("en-KE")}`;
       details.append(price);
+      const watermark = document.createElement("p");
+      watermark.className = "ticket-watermark";
+      watermark.textContent = `PRIVATE TICKET · ${data.bookingReference} · DO NOT SHARE`;
       const qr = document.createElement("img");
       qr.className = "ticket-qr";
       qr.src = ticket.qrImage;
       qr.alt = `Entry QR code for seat ${ticket.rowLabel}-${ticket.seatNumber}`;
       qr.loading = "lazy";
-      card.append(details, qr);
+      card.append(details, qr, watermark);
       ticketGrid.append(card);
     }
     ticketActions.hidden = false;

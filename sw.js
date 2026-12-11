@@ -1,4 +1,4 @@
-const CACHE_NAME = "talanta-v1";
+const CACHE_NAME = "talanta-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
