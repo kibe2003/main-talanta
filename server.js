@@ -2081,6 +2081,59 @@ function createApplication(options = {}) {
 
   async function handle(request, response) {
     const url = new URL(request.url, "http://localhost");
+    const seoBaseUrl = /^https:\/\/[^/]+$/i.test(publicBaseUrl)
+      ? publicBaseUrl
+      : "https://talantasportscities.co.ke";
+    if (request.method === "GET" && url.pathname === "/robots.txt") {
+      const sitemapUrl = `${seoBaseUrl}/sitemap.xml`;
+      response.writeHead(200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff"
+      });
+      return response.end(
+        "User-agent: *\n" +
+        "Allow: /\n" +
+        "Disallow: /admin.html\n" +
+        "Disallow: /api/\n" +
+        "Disallow: /tickets.html\n" +
+        "Disallow: /payment.html\n" +
+        "Disallow: /payment-complete.html\n" +
+        "Disallow: /verify-ticket.html\n\n" +
+        `Sitemap: ${sitemapUrl}\n`
+      );
+    }
+
+    if (request.method === "GET" && url.pathname === "/sitemap.xml") {
+      const baseUrl = seoBaseUrl;
+      const today = new Date().toISOString().slice(0, 10);
+      const pages = [
+        { path: "/", priority: "1.0", changefreq: "daily" },
+        { path: "/seat.html", priority: "0.9", changefreq: "daily" },
+        { path: "/gold.html", priority: "0.8", changefreq: "weekly" },
+        { path: "/vip.html", priority: "0.8", changefreq: "weekly" },
+        { path: "/skybox.html", priority: "0.8", changefreq: "weekly" },
+        { path: "/help.html", priority: "0.6", changefreq: "monthly" }
+      ];
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        pages.map(page =>
+          `  <url>\n` +
+          `    <loc>${baseUrl}${page.path}</loc>\n` +
+          `    <lastmod>${today}</lastmod>\n` +
+          `    <changefreq>${page.changefreq}</changefreq>\n` +
+          `    <priority>${page.priority}</priority>\n` +
+          `  </url>`
+        ).join("\n") +
+        "\n</urlset>\n";
+      response.writeHead(200, {
+        "Content-Type": "application/xml; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff"
+      });
+      return response.end(xml);
+    }
+
     if (request.method === "GET" && url.pathname === "/api/push/vapid-public-key") {
       return pushReady
         ? sendJson(response, 200, { publicKey: vapidPublicKey })
