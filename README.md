@@ -36,12 +36,12 @@ The command updates the password hash and revokes that account's sessions
 without deleting bookings or other database data. If `ADMIN_USERNAME` is
 omitted, it resets the first admin account.
 
-## Paystack test checkout
+## Paystack checkout
 
 Paystack hosted checkout is available alongside the existing manual payment
 workflow. Only one gateway is active at a time; the owner selects it in Admin
 → Payment settings. Manual payment remains the default. To enable Paystack,
-set `PAYSTACK_SECRET_KEY` to a Paystack **test secret key** and
+set `PAYSTACK_SECRET_KEY` to a Paystack test or live secret key and
 `PUBLIC_BASE_URL` to the public HTTPS origin of the site (no path or trailing
 route). For local development, copy `.env.example` to `.env`; `npm start`
 loads that ignored local file. Never commit `.env` or place the secret key in
@@ -57,9 +57,11 @@ server-to-server completion if a customer closes the checkout before returning.
 Set the dashboard's webhook signing secret in `PAYSTACK_WEBHOOK_SECRET`.
 Pending Paystack checkouts are periodically verified; seats are released only
 when Paystack reports a failed or abandoned transaction, so an unresolved
-payment cannot lose its seat allocation. Only test secret keys are accepted;
-live Paystack processing is intentionally unavailable until it is separately
-reviewed and enabled.
+payment cannot lose its seat allocation. For test checkout, use a `sk_test_...` key. For live checkout after Paystack
+has approved the business, use a `sk_live_...` key together with
+`PAYSTACK_LIVE_MODE=true`, an HTTPS `PUBLIC_BASE_URL`, and the live webhook
+signing secret. Live mode is deliberately gated so a live key cannot be
+accidentally activated without the explicit switch.
 
 ## Database and uploaded photos
 

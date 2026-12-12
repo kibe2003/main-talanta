@@ -97,12 +97,14 @@ test("admin password reset preserves data and revokes existing sessions", t => {
   }), /between 12 and 256 characters/);
 });
 
-test("Paystack configuration accepts test keys and rejects live keys", () => {
+test("Paystack configuration accepts test keys and gates live keys", () => {
   assert.deepEqual(validatePaystackEnvironment({}), {
     enabled: false,
     secretKeyConfigured: false,
     webhookSecretConfigured: false,
-    callbackConfigured: false
+    callbackConfigured: false,
+    liveMode: false,
+    liveKeyConfigured: false
   });
   assert.deepEqual(validatePaystackEnvironment({
     PAYSTACK_SECRET_KEY: "sk_test_example",
@@ -112,12 +114,35 @@ test("Paystack configuration accepts test keys and rejects live keys", () => {
     enabled: true,
     secretKeyConfigured: true,
     webhookSecretConfigured: true,
-    callbackConfigured: true
+    callbackConfigured: true,
+    liveMode: false,
+    liveKeyConfigured: false
   });
   assert.throws(
     () => validatePaystackEnvironment({ PAYSTACK_SECRET_KEY: "sk_live_example" }),
-    /Only a Paystack test secret key/
+    /Set PAYSTACK_LIVE_MODE=true/
   );
+  assert.throws(
+    () => validatePaystackEnvironment({
+      PAYSTACK_LIVE_MODE: "true",
+      PAYSTACK_SECRET_KEY: "sk_test_example",
+      PUBLIC_BASE_URL: "https://tickets.example"
+    }),
+    /requires a Paystack live secret key/
+  );
+  assert.deepEqual(validatePaystackEnvironment({
+    PAYSTACK_LIVE_MODE: "true",
+    PAYSTACK_SECRET_KEY: "sk_live_example",
+    PAYSTACK_WEBHOOK_SECRET: "whsec_example",
+    PUBLIC_BASE_URL: "https://tickets.example"
+  }), {
+    enabled: true,
+    secretKeyConfigured: true,
+    webhookSecretConfigured: true,
+    callbackConfigured: true,
+    liveMode: true,
+    liveKeyConfigured: true
+  });
   assert.throws(() => validatePaystackEnvironment({ PUBLIC_BASE_URL: "http://tickets.example" }),
     /PUBLIC_BASE_URL must be an HTTPS origin/);
 });

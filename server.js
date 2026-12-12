@@ -61,8 +61,15 @@ function validText(value, maxLength) {
 
 function validatePaystackEnvironment(env = process.env) {
   const secretKey = typeof env.PAYSTACK_SECRET_KEY === "string" ? env.PAYSTACK_SECRET_KEY.trim() : "";
-  if (secretKey && !/^sk_test_[^\s]+$/.test(secretKey)) {
-    throw new Error("Only a Paystack test secret key is accepted.");
+  const liveMode = env.PAYSTACK_LIVE_MODE === "true";
+  if (secretKey && !/^sk_(?:test|live)_[^\s]+$/.test(secretKey)) {
+    throw new Error("PAYSTACK_SECRET_KEY must be a Paystack test or live secret key.");
+  }
+  if (secretKey && liveMode && !/^sk_live_[^\s]+$/.test(secretKey)) {
+    throw new Error("PAYSTACK_LIVE_MODE=true requires a Paystack live secret key beginning with sk_live_.");
+  }
+  if (secretKey && !liveMode && /^sk_live_[^\s]+$/.test(secretKey)) {
+    throw new Error("Set PAYSTACK_LIVE_MODE=true to enable a Paystack live secret key.");
   }
   const webhookSecret = typeof env.PAYSTACK_WEBHOOK_SECRET === "string"
     ? env.PAYSTACK_WEBHOOK_SECRET.trim()
@@ -87,13 +94,18 @@ function validatePaystackEnvironment(env = process.env) {
       throw new Error("PUBLIC_BASE_URL must be an HTTPS origin without a path, query, or credentials.");
     }
     callbackConfigured = true;
+    if (liveMode && url.protocol !== "https:") {
+      throw new Error("PAYSTACK_LIVE_MODE=true requires PUBLIC_BASE_URL to use HTTPS.");
+    }
   }
 
   return Object.freeze({
     enabled: Boolean(secretKey && callbackConfigured),
     secretKeyConfigured: Boolean(secretKey),
     webhookSecretConfigured: Boolean(webhookSecret),
-    callbackConfigured
+    callbackConfigured,
+    liveMode,
+    liveKeyConfigured: /^sk_live_[^\s]+$/.test(secretKey)
   });
 }
 
@@ -1024,7 +1036,7 @@ function createApplication(options = {}) {
   }
 
   async function requestPaystack(endpoint, method, payload) {
-    if (!paystackReady) throw new Error("Paystack test checkout is not configured.");
+    if (!paystackReady) throw new Error("Paystack checkout is not configured.");
     const response = await paystackFetch(`https://api.paystack.co${endpoint}`, {
       method,
       headers: {
