@@ -610,11 +610,9 @@ async function loadPayments() {
   list.replaceChildren();
   for (const payment of payments) {
     const card = makeElement("article", "admin-list-item");
-    const status = payment.status === "pending_paystack"
-      ? "Pending Paystack payment"
-      : payment.status === "awaiting_verification" && payment.paymentMethod === "paystack"
-        ? "Paystack paid · awaiting admin approval"
-        : payment.status === "awaiting_verification" ? "Pending verification" : payment.status;
+    const status = payment.status === "awaiting_verification"
+      ? "Pending verification"
+      : payment.status;
     card.append(
       makeElement("h4", "", `${payment.bookingReference || payment.id} · ${status}`),
       makeElement("p", "", `${payment.customerName} · ${payment.contact}`),
@@ -726,10 +724,7 @@ function renderSimpleRecords(selector, records, heading, detail) {
 
 async function loadSettings() {
   const settings = await api("/api/admin/payment-settings");
-  document.querySelector("#active-payment-provider").value = settings.active_provider;
-  document.querySelector("#paystack-configuration-status").textContent = settings.paystack_configured
-    ? "Paystack test checkout is configured. Only test secret keys are accepted."
-    : "To use Paystack, configure PAYSTACK_SECRET_KEY with a test secret and PUBLIC_BASE_URL in the server environment.";
+  document.querySelector("#active-payment-provider").value = "manual";
   document.querySelector("#provider-name").value = settings.provider_name;
   document.querySelector("#business-number").value = settings.business_number;
   document.querySelector("#account-number").value = settings.account_number;
@@ -1127,7 +1122,7 @@ document.querySelector("#settings-form").addEventListener("submit", async event 
     await api("/api/admin/payment-settings", {
       method: "PUT",
       json: {
-        activeProvider: document.querySelector("#active-payment-provider").value,
+        activeProvider: "manual",
         providerName: document.querySelector("#provider-name").value.trim(),
         businessNumber: document.querySelector("#business-number").value.trim(),
         accountNumber: document.querySelector("#account-number").value.trim(),

@@ -36,32 +36,14 @@ The command updates the password hash and revokes that account's sessions
 without deleting bookings or other database data. If `ADMIN_USERNAME` is
 omitted, it resets the first admin account.
 
-## Paystack checkout
+## Manual M-Pesa checkout
 
-Paystack hosted checkout is available alongside the existing manual payment
-workflow. Only one gateway is active at a time; the owner selects it in Admin
-→ Payment settings. Manual payment remains the default. To enable Paystack,
-set `PAYSTACK_SECRET_KEY` to a Paystack test or live secret key and
-`PUBLIC_BASE_URL` to the public HTTPS origin of the site (no path or trailing
-route). For local development, copy `.env.example` to `.env`; `npm start`
-loads that ignored local file. Never commit `.env` or place the secret key in
-frontend code. The public key is not needed for hosted checkout.
-
-When Paystack is active, customers provide an email and are redirected to
-Paystack Checkout. The server verifies the transaction reference, KES currency,
-and amount with Paystack, then waits for an administrator to approve the
-booking. The callback endpoint
-is `${PUBLIC_BASE_URL}/api/paystack/callback`; configure
-`${PUBLIC_BASE_URL}/api/paystack/webhook` in the Paystack dashboard for
-server-to-server completion if a customer closes the checkout before returning.
-Set the dashboard's webhook signing secret in `PAYSTACK_WEBHOOK_SECRET`.
-Pending Paystack checkouts are periodically verified; seats are released only
-when Paystack reports a failed or abandoned transaction, so an unresolved
-payment cannot lose its seat allocation. For test checkout, use a `sk_test_...` key. For live checkout after Paystack
-has approved the business, use a `sk_live_...` key together with
-`PAYSTACK_LIVE_MODE=true`, an HTTPS `PUBLIC_BASE_URL`, and the live webhook
-signing secret. Live mode is deliberately gated so a live key cannot be
-accidentally activated without the explicit switch.
+The customer checkout uses a professional single-page manual payment workflow.
+The administrator enters the Paybill or business number, account number and
+payment instructions in Admin → Payment settings. Customers copy those details,
+make payment through M-Pesa, enter the transaction reference and submit it for
+administrator approval. The private ticket link becomes active after the
+payment review is approved.
 
 ## Database and uploaded photos
 
@@ -99,14 +81,10 @@ Back up the SQLite database and upload directory before deploying schema changes
    grouped by Level 1, Level 2, and Level 3, then choose seats. Seat records are
    retrieved in pages rather than loaded all at once.
 6. The server validates availability and creates a 10-minute reservation.
-7. With manual payment active, a submitted reference becomes a booking awaiting
-   verification by an administrator; approval confirms it. With Paystack active,
-   the server first verifies successful payment directly with Paystack, then
-   holds the booking for administrator approval.
+7. A submitted manual payment reference becomes a booking awaiting verification
+   by an administrator; approval confirms it.
 8. Customers receive a private ticket link after checkout. Manual bookings
-   display one QR ticket per seat after an administrator approves payment;
-   Paystack bookings display tickets after successful server verification and
-   administrator approval.
+   display one QR ticket per seat after an administrator approves payment.
    Customers can print tickets from that private link. There is no email
    delivery configured. Existing confirmed bookings can receive a new private
    link from the Bookings panel; generating one invalidates any earlier link.
@@ -215,8 +193,7 @@ Set `PUBLIC_BASE_URL` to the public HTTPS origin so ticket QR codes open the
 correct verification page; this is also required for Paystack callbacks. Set a
 unique `ADMIN_PASSWORD` through the host's private environment/secret settings
 before the first database initialization; never copy a real password into
-README, HTML, or JavaScript. For Paystack, also set the test secret key and
-webhook signing secret in the private environment settings. Admin sessions use
+README, HTML, or JavaScript. Admin sessions use
 HttpOnly, SameSite cookies and CSRF-protected write requests. Staff and
 administrator accounts use separate roles. Back up the SQLite database and
 uploaded photographs securely.

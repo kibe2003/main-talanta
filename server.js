@@ -1395,7 +1395,7 @@ function createApplication(options = {}) {
         const internationalEnabled = body.internationalEnabled === undefined
           ? Boolean(existing.international_enabled)
           : body.internationalEnabled;
-        const activeProvider = body.activeProvider || body.active_provider || existing.active_provider;
+        const activeProvider = "manual";
         if (!validText(body.providerName, 80) ||
             !validText(body.businessNumber, 50) ||
             !validText(body.accountNumber, 80) ||
@@ -1406,8 +1406,7 @@ function createApplication(options = {}) {
             internationalInstructions.trim().length > 2000 ||
             typeof internationalEnabled !== "boolean" ||
             (internationalEnabled && !internationalInstructions.trim()) ||
-            !["manual", "paystack"].includes(activeProvider) ||
-            (activeProvider === "paystack" && !paystackReady)) {
+            activeProvider !== "manual") {
           return sendError(response, 400, "Check the payment settings and try again.");
         }
         updatePaymentSettings.run(
@@ -2252,9 +2251,10 @@ function createApplication(options = {}) {
       const settings = paymentSettings.get();
       return sendJson(response, 200, {
         ...settings,
+        activeProvider: "manual",
         enabled: Boolean(settings.enabled),
         internationalEnabled: Boolean(settings.internationalEnabled),
-        paystackConfigured: paystackReady
+        paystackConfigured: false
       });
     }
 

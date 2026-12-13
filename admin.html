@@ -200,12 +200,10 @@
           <h3>Manual payment settings</h3>
           <form id="settings-form" class="admin-form">
             <label>Active payment method
-              <select id="active-payment-provider">
-                <option value="manual">Manual payment (M-Pesa / configured instructions)</option>
-                <option value="paystack">Paystack secure checkout (test mode)</option>
+              <select id="active-payment-provider" disabled>
+                <option value="manual" selected>Manual M-Pesa / configured instructions</option>
               </select>
             </label>
-            <p id="paystack-configuration-status" class="seat-generator-help"></p>
             <label>Payment method name<input id="provider-name" maxlength="80" required></label>
             <label>Business / Paybill number<input id="business-number" maxlength="50" required></label>
             <label>Account number<input id="account-number" maxlength="80" required></label>

@@ -973,200 +973,30 @@ test("event seating, reservations, payment review, and admin access", async t =>
   assert.equal(soldPlatinum.data.counts.sold, 1);
   assert.equal(soldPlatinum.data.counts.reserved, 0);
 
-  const paymentSettingsBeforePaystack = (await request("/api/admin/payment-settings", {
+  const paymentSettingsBeforeManual = (await request("/api/admin/payment-settings", {
     headers: adminHeaders
   })).data;
-  const activatePaystack = await request("/api/admin/payment-settings", {
-    method: "PUT",
-    headers: adminHeaders,
-    body: JSON.stringify({
-      activeProvider: "paystack",
-      providerName: paymentSettingsBeforePaystack.provider_name,
-      businessNumber: paymentSettingsBeforePaystack.business_number,
-      accountNumber: paymentSettingsBeforePaystack.account_number,
-      instructions: paymentSettingsBeforePaystack.instructions,
-      enabled: Boolean(paymentSettingsBeforePaystack.enabled),
-      internationalInstructions: paymentSettingsBeforePaystack.international_instructions,
-      internationalEnabled: Boolean(paymentSettingsBeforePaystack.international_enabled)
-    })
-  });
-  assert.equal(activatePaystack.response.status, 200);
   const activeGateway = await request("/api/payment-settings");
-  assert.equal(activeGateway.data.activeProvider, "paystack");
-  assert.equal(activeGateway.data.paystackConfigured, true);
-
-  app.db.prepare("UPDATE seating_areas SET price_ks = 2 WHERE area_id = ?").run(area.areaId);
-  const lowValueHold = await request(`/api/events/${eventId}/reservations`, {
+  assert.equal(activeGateway.data.activeProvider, "manual");
+  assert.equal(activeGateway.data.paystackConfigured, false);
+  assert.equal(await (await fetch(`${baseUrl}/api/paystack/initialize`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ areaId: area.areaId, seatIds: [seats.data.seats[3].seatId] })
-  });
-  assert.equal(lowValueHold.response.status, 201);
-  const belowPaystackMinimum = await request("/api/paystack/initialize", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      holdId: lowValueHold.data.holdId,
-      accessToken: lowValueHold.data.accessToken,
-      customerName: "Low Value Customer",
-      email: "low-value@example.invalid",
-      phone: "+254712345678"
-    })
-  });
-  assert.equal(belowPaystackMinimum.response.status, 409);
-  const releaseLowValueHold = await request(`/api/reservations/${lowValueHold.data.holdId}`, {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessToken: lowValueHold.data.accessToken })
-  });
-  assert.equal(releaseLowValueHold.data.released, true);
-  app.db.prepare("UPDATE seating_areas SET price_ks = 2750 WHERE area_id = ?").run(area.areaId);
-
-  const paystackHold = await request(`/api/events/${eventId}/reservations`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ areaId: platinumArea.areaId, seatIds: [platinumSeatTwo.data.seatId] })
-  });
-  assert.equal(paystackHold.response.status, 201);
-  const disabledManualCheckout = await request("/api/manual-payments", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      holdId: paystackHold.data.holdId,
-      accessToken: paystackHold.data.accessToken,
-      customerName: "Paystack Customer",
-      contact: "paystack@example.invalid",
-      transactionReference: "SHOULD-NOT-BE-ACCEPTED"
-    })
-  });
-  assert.equal(disabledManualCheckout.response.status, 409);
-
-  const paystackCheckout = await request("/api/paystack/initialize", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      holdId: paystackHold.data.holdId,
-      accessToken: paystackHold.data.accessToken,
-      customerName: "Paystack Customer",
-      email: "paystack@example.invalid",
-      phone: "+254712345678"
-    })
-  });
-  assert.equal(paystackCheckout.response.status, 201);
-  assert.match(paystackCheckout.data.authorizationUrl, /^https:\/\/checkout\.paystack\.com\//);
-  assert.match(paystackCheckout.data.ticketUrl, /^\/tickets\.html#[a-f0-9]{64}$/);
-  const paystackTicketAccessToken = paystackCheckout.data.ticketUrl.split("#")[1];
-  const initiatedPaystackTransaction = paystackTransactions.get(paystackCheckout.data.reference);
-  assert.equal(initiatedPaystackTransaction.currency, "KES");
-  assert.equal(initiatedPaystackTransaction.amount, 180000);
-  assert.equal(initiatedPaystackTransaction.email, "paystack@example.invalid");
-  assert.deepEqual(initiatedPaystackTransaction.channels, ["mobile_money"]);
-  assert.match(initiatedPaystackTransaction.metadata, /customer_phone/);
-  assert.match(initiatedPaystackTransaction.callback_url, /^https:\/\/tickets\.example\/api\/paystack\/callback$/);
-  const paystackPending = await request(`/api/events/${eventId}/areas/${platinumArea.areaId}/seats`);
-  assert.equal(paystackPending.data.seats.find(item => item.seatId === platinumSeatTwo.data.seatId).status, "reserved");
-
-  initiatedPaystackTransaction.simulatedStatus = "pending";
-  app.db.prepare("UPDATE paystack_transactions SET expires_at = ? WHERE reference = ?")
-    .run(new Date(Date.now() - 1000).toISOString(), paystackCheckout.data.reference);
-  const pendingCallback = await fetch(
-    `${baseUrl}/api/paystack/callback?reference=${encodeURIComponent(paystackCheckout.data.reference)}`,
-    { redirect: "manual" }
-  );
-  assert.equal(pendingCallback.status, 303);
-  const unresolvedPaystack = await request(`/api/paystack/status?reference=${encodeURIComponent(paystackCheckout.data.reference)}`);
-  assert.equal(unresolvedPaystack.data.status, "pending");
-  const stillHeld = await request(`/api/events/${eventId}/areas/${platinumArea.areaId}/seats`);
-  assert.equal(stillHeld.data.seats.find(item => item.seatId === platinumSeatTwo.data.seatId).status, "reserved");
-
-  initiatedPaystackTransaction.simulatedStatus = "success";
-  initiatedPaystackTransaction.simulatedAmount = initiatedPaystackTransaction.amount - 100;
-  const mismatchedPaystackCallback = await fetch(
-    `${baseUrl}/api/paystack/callback?reference=${encodeURIComponent(paystackCheckout.data.reference)}`,
-    { redirect: "manual" }
-  );
-  assert.equal(mismatchedPaystackCallback.status, 409);
-  const stillPendingAfterMismatch = await request(`/api/paystack/status?reference=${encodeURIComponent(paystackCheckout.data.reference)}`);
-  assert.equal(stillPendingAfterMismatch.data.status, "pending");
-
-  initiatedPaystackTransaction.simulatedAmount = initiatedPaystackTransaction.amount;
-  const paystackCallback = await fetch(
-    `${baseUrl}/api/paystack/callback?reference=${encodeURIComponent(paystackCheckout.data.reference)}`,
-    { redirect: "manual" }
-  );
-  assert.equal(paystackCallback.status, 303);
-  assert.match(paystackCallback.headers.get("location"), /payment=paystack/);
-  const paystackStatus = await request(`/api/paystack/status?reference=${encodeURIComponent(paystackCheckout.data.reference)}`);
-  assert.equal(paystackStatus.response.status, 200);
-  assert.equal(paystackStatus.data.status, "success");
-  assert.equal(paystackStatus.data.bookingStatus, "awaiting_verification");
-  assert.equal(paystackStatus.data.bookingReference, paystackCheckout.data.bookingReference);
-  const paystackSold = await request(`/api/events/${eventId}/areas/${platinumArea.areaId}/seats`);
-  assert.equal(paystackSold.data.seats.find(item => item.seatId === platinumSeatTwo.data.seatId).status, "reserved");
-  const pendingPaystackTickets = await request("/api/tickets", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessToken: paystackTicketAccessToken })
-  });
-  assert.equal(pendingPaystackTickets.data.status, "awaiting_verification");
-  assert.equal(pendingPaystackTickets.data.tickets, undefined);
-  const paystackPayment = app.db.prepare(`
-    SELECT id FROM manual_payments WHERE transaction_reference = ?
-  `).get(paystackCheckout.data.reference);
-  const approvePaystackPayment = await request(`/api/admin/manual-payments/${paystackPayment.id}/review`, {
-    method: "POST",
-    headers: adminHeaders,
-    body: JSON.stringify({ decision: "approved", note: "Paystack receipt reviewed." })
-  });
-  assert.equal(approvePaystackPayment.response.status, 200);
-  const approvedPaystackStatus = await request(`/api/paystack/status?reference=${encodeURIComponent(paystackCheckout.data.reference)}`);
-  assert.equal(approvedPaystackStatus.data.bookingStatus, "confirmed");
-  const soldPaystack = await request(`/api/events/${eventId}/areas/${platinumArea.areaId}/seats`);
-  assert.equal(soldPaystack.data.seats.find(item => item.seatId === platinumSeatTwo.data.seatId).status, "sold");
-  const confirmedPaystackTickets = await request("/api/tickets", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessToken: paystackTicketAccessToken })
-  });
-  assert.equal(confirmedPaystackTickets.data.status, "confirmed");
-  assert.equal(confirmedPaystackTickets.data.tickets.length, 1);
-  assert.match(confirmedPaystackTickets.data.tickets[0].qrImage, /^data:image\/png;base64,/);
-
-  const badWebhook = await request("/api/paystack/webhook", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-paystack-signature": "invalid" },
-    body: JSON.stringify({ event: "charge.success", data: { reference: paystackCheckout.data.reference } })
-  });
-  assert.equal(badWebhook.response.status, 401);
-  const webhookBody = JSON.stringify({
-    event: "charge.success",
-    data: { reference: paystackCheckout.data.reference }
-  });
-  const webhookTimestamp = Math.floor(Date.now() / 1000);
-  const webhookSignature = crypto.createHmac("sha512", "whsec_integration")
-    .update(`${webhookTimestamp}.`).update(webhookBody).digest("hex");
-  const verifiedWebhook = await request("/api/paystack/webhook", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Paystack-Signature": `t=${webhookTimestamp},v1=whk_test:${webhookSignature}`
-    },
-    body: webhookBody
-  });
-  assert.equal(verifiedWebhook.response.status, 200);
+    body: "{}"
+  })).status, 409);
 
   const restoreManualPayment = await request("/api/admin/payment-settings", {
     method: "PUT",
     headers: adminHeaders,
     body: JSON.stringify({
       activeProvider: "manual",
-      providerName: paymentSettingsBeforePaystack.provider_name,
-      businessNumber: paymentSettingsBeforePaystack.business_number,
-      accountNumber: paymentSettingsBeforePaystack.account_number,
-      instructions: paymentSettingsBeforePaystack.instructions,
-      enabled: Boolean(paymentSettingsBeforePaystack.enabled),
-      internationalInstructions: paymentSettingsBeforePaystack.international_instructions,
-      internationalEnabled: Boolean(paymentSettingsBeforePaystack.international_enabled)
+      providerName: paymentSettingsBeforeManual.provider_name,
+      businessNumber: paymentSettingsBeforeManual.business_number,
+      accountNumber: paymentSettingsBeforeManual.account_number,
+      instructions: paymentSettingsBeforeManual.instructions,
+      enabled: Boolean(paymentSettingsBeforeManual.enabled),
+      internationalInstructions: paymentSettingsBeforeManual.international_instructions,
+      internationalEnabled: Boolean(paymentSettingsBeforeManual.international_enabled)
     })
   });
   assert.equal(restoreManualPayment.response.status, 200);
