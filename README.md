@@ -65,6 +65,18 @@ Back up the SQLite database and upload directory before deploying schema changes
 
 ## Ticketing workflow
 
+Administrators can manage the full seating hierarchy:
+
+- Use **Add VIP to Economy** to create the standard category range.
+- Add, edit, reorder or deactivate categories and seating areas.
+- Set each area's level, price, capacity and sale status.
+- Only areas marked **On sale** with at least one configured seat are visible
+  to customers. **Not yet on sale**, **Sales closed**, inactive-category and
+  empty areas are excluded from public APIs and seat selection.
+- Add one seat, generate seat ranges, edit row/seat numbers or move available
+  seats between areas in the same event.
+- Reserved, booked and sold seats cannot be changed or removed.
+
 1. Sign in at `/admin.html` as the owner/super administrator.
 2. Create and publish an event. Add categories manually (suggested names include
    VIP, Platinum, Gold, Silver, Bronze, Regular, and Economy), then assign each

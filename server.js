@@ -818,7 +818,13 @@ function publicArea(db, row) {
 }
 
 function getPublicAreas(db, eventId, searchParams) {
-  const conditions = ["a.event_id = ?", "c.active = 1", "a.level IN ('Level 1', 'Level 2', 'Level 3')"];
+  const conditions = [
+    "a.event_id = ?",
+    "c.active = 1",
+    "a.sale_status = 'on_sale'",
+    "a.level IN ('Level 1', 'Level 2', 'Level 3')",
+    "EXISTS (SELECT 1 FROM seats s WHERE s.area_id = a.area_id)"
+  ];
   const values = [eventId];
   const category = searchParams.get("category");
   const level = searchParams.get("level");
@@ -891,6 +897,8 @@ function getPublicSeats(db, eventId, areaId, searchParams) {
            a.capacity
     FROM seating_areas a JOIN ticket_categories c ON c.category_id = a.category_id
     WHERE a.area_id = ? AND a.event_id = ? AND c.active = 1
+      AND a.sale_status = 'on_sale'
+      AND EXISTS (SELECT 1 FROM seats s WHERE s.area_id = a.area_id)
   `).get(areaId, eventId);
   if (!area) return null;
   const seats = db.prepare(`
@@ -1938,8 +1946,9 @@ function createApplication(options = {}) {
       const body = await readJson(request);
       if (typeof body.blocked !== "boolean" ||
           (body.rowLabel !== undefined && !validText(body.rowLabel, 20)) ||
-          (body.seatNumber !== undefined && !validText(body.seatNumber, 20))) {
-        return sendError(response, 400, "Provide a valid blocked state and optional row/seat numbers.");
+          (body.seatNumber !== undefined && !validText(body.seatNumber, 20)) ||
+          (body.areaId !== undefined && typeof body.areaId !== "string")) {
+        return sendError(response, 400, "Provide a valid blocked state and optional area, row, or seat numbers.");
       }
       if (body.blocked) {
         const occupied = db.prepare(`
@@ -1957,10 +1966,43 @@ function createApplication(options = {}) {
         `).get(seatId, seatId, nowIso());
         if (assigned) return sendError(response, 409, "A reserved or booked seat's number cannot be changed.");
       }
+      if (body.areaId !== undefined) {
+        const assigned = db.prepare(`
+          SELECT 1 FROM booking_seats WHERE seat_id = ? AND status IN ('awaiting_verification', 'confirmed')
+          UNION ALL SELECT 1 FROM seat_reservations WHERE seat_id = ? AND expires_at > ?
+          LIMIT 1
+        `).get(seatId, seatId, nowIso());
+        if (assigned) return sendError(response, 409, "A reserved or booked seat cannot be moved.");
+        const source = db.prepare(`
+          SELECT s.area_id AS areaId, s.row_label AS rowLabel, s.seat_number AS seatNumber,
+                 a.event_id AS eventId
+          FROM seats s JOIN seating_areas a ON a.area_id = s.area_id
+          WHERE s.seat_id = ?
+        `).get(seatId);
+        const target = db.prepare(`
+          SELECT area_id AS areaId, event_id AS eventId, capacity
+          FROM seating_areas WHERE area_id = ?
+        `).get(body.areaId);
+        if (!source || !target) return sendError(response, 404, "The source or destination area was not found.");
+        if (source.eventId !== target.eventId) return sendError(response, 400, "Seats can only be moved between areas for the same event.");
+        const targetCount = db.prepare("SELECT COUNT(*) AS count FROM seats WHERE area_id = ?").get(target.areaId).count;
+        if (target.areaId !== source.areaId && targetCount >= target.capacity) {
+          return sendError(response, 409, "The destination area has reached its seating capacity.");
+        }
+        const rowLabel = body.rowLabel === undefined ? source.rowLabel : body.rowLabel.trim();
+        const seatNumber = body.seatNumber === undefined ? source.seatNumber : body.seatNumber.trim();
+        const duplicate = db.prepare(`
+          SELECT 1 FROM seats WHERE area_id = ? AND row_label = ? AND seat_number = ? AND seat_id != ?
+        `).get(target.areaId, rowLabel, seatNumber, seatId);
+        if (duplicate) return sendError(response, 409, "That seat number already exists in the destination area.");
+      }
       try {
         db.prepare(`
-          UPDATE seats SET row_label = ?, seat_number = ?, blocked = ? WHERE seat_id = ?
+          UPDATE seats SET area_id = ?, row_label = ?, seat_number = ?, blocked = ? WHERE seat_id = ?
         `).run(
+          body.areaId === undefined
+            ? db.prepare("SELECT area_id FROM seats WHERE seat_id = ?").get(seatId).area_id
+            : body.areaId,
           body.rowLabel === undefined ? db.prepare("SELECT row_label FROM seats WHERE seat_id = ?").get(seatId).row_label : body.rowLabel.trim(),
           body.seatNumber === undefined ? db.prepare("SELECT seat_number FROM seats WHERE seat_id = ?").get(seatId).seat_number : body.seatNumber.trim(),
           body.blocked ? 1 : 0,
@@ -2314,7 +2356,12 @@ function createApplication(options = {}) {
       if (!event) return sendError(response, 404, "Event not found.");
       const ticketPriceFrom = db.prepare(`
         SELECT MIN(price_ks) AS price FROM seating_areas
-        WHERE event_id = ?
+        WHERE event_id = ? AND sale_status = 'on_sale'
+          AND EXISTS (
+            SELECT 1 FROM ticket_categories c
+            WHERE c.category_id = seating_areas.category_id AND c.active = 1
+          )
+          AND EXISTS (SELECT 1 FROM seats s WHERE s.area_id = seating_areas.area_id)
       `).get(event.eventId).price;
       return sendJson(response, 200, { ...event, ticketPriceFrom });
     }

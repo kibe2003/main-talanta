@@ -573,6 +573,33 @@ function renderSeats(seats) {
         showStatus(error.message, true);
       }
     });
+    const move = makeElement("button", "admin-button secondary", "Move");
+    move.type = "button";
+    move.disabled = ["reserved", "awaiting_verification", "confirmed", "sold"].includes(seat.status);
+    move.addEventListener("click", async () => {
+      const destination = window.prompt(
+        `Move to area name/section. Available areas: ${areas.map(area => area.areaNumber).join(", ")}`,
+        ""
+      );
+      if (destination === null || !destination.trim()) return;
+      const targetArea = areas.find(area =>
+        area.areaNumber.trim().toLowerCase() === destination.trim().toLowerCase()
+      );
+      if (!targetArea) {
+        showStatus("Enter an exact area name or section from the list.", true);
+        return;
+      }
+      try {
+        await api(`/api/admin/seats/${encodeURIComponent(seat.seatId)}`, {
+          method: "PATCH",
+          json: { areaId: targetArea.areaId, blocked: Boolean(seat.blocked) }
+        });
+        await loadSeats(currentAreaId);
+        showStatus(`Seat moved to ${targetArea.areaNumber}.`);
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
     const blocked = makeElement("button", "admin-button secondary", seat.blocked ? "Unblock" : "Block");
     blocked.type = "button";
     blocked.disabled = ["reserved", "awaiting_verification", "confirmed"].includes(seat.status);
@@ -599,7 +626,7 @@ function renderSeats(seats) {
         showStatus(error.message, true);
       }
     });
-    actions.append(edit, blocked, remove);
+    actions.append(edit, move, blocked, remove);
     actionsCell.append(actions);
   }
 }
@@ -943,6 +970,41 @@ document.querySelector("#category-form").addEventListener("submit", async event 
   });
 });
 document.querySelector("#clear-category-form").addEventListener("click", resetCategoryForm);
+document.querySelector("#add-standard-categories").addEventListener("click", async () => {
+  const standardCategories = [
+    ["VIP", 1],
+    ["Platinum", 2],
+    ["Gold", 3],
+    ["Silver", 4],
+    ["Bronze", 5],
+    ["Regular", 6],
+    ["Economy", 7]
+  ];
+  const existingNames = new Set(categories.map(category => category.name.trim().toLowerCase()));
+  const missing = standardCategories.filter(([name]) => !existingNames.has(name.toLowerCase()));
+  if (!missing.length) {
+    showStatus("VIP through Economy categories already exist.");
+    return;
+  }
+  try {
+    for (const [name, sortOrder] of missing) {
+      await api(`/api/admin/events/${encodeURIComponent(activeEventId())}/categories`, {
+        method: "POST",
+        json: {
+          name,
+          description: "",
+          sortOrder,
+          active: true,
+          theme: null
+        }
+      });
+    }
+    await loadCategoriesAndAreas();
+    showStatus(`Added ${missing.length} standard category/categories.`);
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+});
 
 document.querySelector("#area-form").addEventListener("submit", async event => {
   event.preventDefault();
