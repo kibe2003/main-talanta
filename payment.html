@@ -249,9 +249,15 @@
           document.querySelector("#mpesa-payment-details").hidden = true;
           document.querySelector("#contact-method").hidden = true;
           document.querySelector('label[for="contact-method"]').hidden = true;
-          document.querySelector("#phone-contact-fields").hidden = true;
-          document.querySelector("#contact-phone").disabled = true;
-          document.querySelector("#contact-phone").required = false;
+          document.querySelector("#phone-contact-fields").hidden = false;
+          document.querySelector("#country-code").value = "+254";
+          document.querySelector("#country-code").hidden = true;
+          document.querySelector("#contact-phone").disabled = false;
+          document.querySelector("#contact-phone").required = true;
+          document.querySelector("#contact-phone").placeholder = "712 345 678";
+          document.querySelector("#phone-contact-fields").querySelector("label[for=\"country-code\"]").hidden = true;
+          document.querySelector("#phone-contact-fields").querySelector("label[for=\"other-country-code\"]").hidden = true;
+          document.querySelector("#other-country-code").hidden = true;
           document.querySelector("#email-contact-fields").hidden = false;
           document.querySelector("#contact-email").disabled = false;
           document.querySelector("#contact-email").required = true;
@@ -443,8 +449,12 @@
       const fields = new FormData(form);
       try {
         let contact;
+        let phone;
         if (paymentSettings && paymentSettings.activeProvider === "paystack") {
           contact = String(fields.get("email") || "").trim();
+          const digits = String(fields.get("phone") || "").replace(/\D/g, "").replace(/^0+/, "");
+          if (!digits) throw new Error("Enter your Kenyan M-Pesa phone number.");
+          phone = `+254${digits}`;
         } else if (fields.get("contactMethod") === "email") {
           contact = String(fields.get("email") || "").trim();
         } else {
@@ -465,7 +475,8 @@
             holdId: reservation.holdId,
             accessToken: reservation.accessToken,
             customerName: fields.get("customerName"),
-            email: contact
+            email: contact,
+            phone
           } : {
             holdId: reservation.holdId,
             accessToken: reservation.accessToken,

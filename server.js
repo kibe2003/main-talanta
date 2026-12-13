@@ -2486,8 +2486,9 @@ function createApplication(options = {}) {
       }
       const body = await readJson(request);
       if (!validText(body.holdId, 80) || typeof body.accessToken !== "string" ||
-          !validText(body.customerName, 120) || !validEmail(body.email)) {
-        return sendError(response, 400, "Enter your name, a valid email address, and an active seat reservation.");
+          !validText(body.customerName, 120) || !validEmail(body.email) ||
+          !validInternationalPhone(body.phone)) {
+        return sendError(response, 400, "Enter your name, valid email address and Kenyan M-Pesa phone number.");
       }
 
       const transactionData = inTransaction(db, () => {
@@ -2582,7 +2583,11 @@ function createApplication(options = {}) {
           currency: "KES",
           reference: transactionData.reference,
           callback_url: `${publicBaseUrl}/api/paystack/callback`,
-          metadata: JSON.stringify({ booking_reference: transactionData.bookingReference })
+          channels: ["mobile_money"],
+          metadata: JSON.stringify({
+            booking_reference: transactionData.bookingReference,
+            customer_phone: body.phone
+          })
         });
         const authorizationUrl = new URL(checkout.authorization_url);
         if (checkout.reference !== transactionData.reference ||

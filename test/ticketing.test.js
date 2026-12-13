@@ -1009,7 +1009,8 @@ test("event seating, reservations, payment review, and admin access", async t =>
       holdId: lowValueHold.data.holdId,
       accessToken: lowValueHold.data.accessToken,
       customerName: "Low Value Customer",
-      email: "low-value@example.invalid"
+      email: "low-value@example.invalid",
+      phone: "+254712345678"
     })
   });
   assert.equal(belowPaystackMinimum.response.status, 409);
@@ -1047,7 +1048,8 @@ test("event seating, reservations, payment review, and admin access", async t =>
       holdId: paystackHold.data.holdId,
       accessToken: paystackHold.data.accessToken,
       customerName: "Paystack Customer",
-      email: "paystack@example.invalid"
+      email: "paystack@example.invalid",
+      phone: "+254712345678"
     })
   });
   assert.equal(paystackCheckout.response.status, 201);
@@ -1058,6 +1060,8 @@ test("event seating, reservations, payment review, and admin access", async t =>
   assert.equal(initiatedPaystackTransaction.currency, "KES");
   assert.equal(initiatedPaystackTransaction.amount, 180000);
   assert.equal(initiatedPaystackTransaction.email, "paystack@example.invalid");
+  assert.deepEqual(initiatedPaystackTransaction.channels, ["mobile_money"]);
+  assert.match(initiatedPaystackTransaction.metadata, /customer_phone/);
   assert.match(initiatedPaystackTransaction.callback_url, /^https:\/\/tickets\.example\/api\/paystack\/callback$/);
   const paystackPending = await request(`/api/events/${eventId}/areas/${platinumArea.areaId}/seats`);
   assert.equal(paystackPending.data.seats.find(item => item.seatId === platinumSeatTwo.data.seatId).status, "reserved");
