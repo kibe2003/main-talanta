@@ -115,8 +115,8 @@
             <label for="contact-email">Email address</label>
             <input id="contact-email" name="email" type="email" maxlength="254" autocomplete="email" disabled>
           </div>
-          <label for="transaction-reference" id="transaction-reference-label">M-Pesa transaction reference</label>
-          <input id="transaction-reference" name="transactionReference" maxlength="100" required>
+          <label for="transaction-reference" id="transaction-reference-label">M-Pesa confirmation code or message</label>
+          <input id="transaction-reference" name="transactionReference" maxlength="1000" placeholder="Enter the M-Pesa code or paste the full message" required>
           <button type="submit" class="wide">Submit for verification</button>
         </form>
       </section>
@@ -356,7 +356,7 @@
       document.querySelector("#international-payment-instructions").hidden = !international;
       document.querySelector("#mpesa-payment-details").hidden = international;
       document.querySelector("#transaction-reference-label").textContent =
-        international ? "Alternative payment reference" : "M-Pesa transaction reference";
+        international ? "Alternative payment reference" : "M-Pesa confirmation code or message";
     }
 
     for (const radio of document.querySelectorAll('input[name="paymentMethod"]')) {

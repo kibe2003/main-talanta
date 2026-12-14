@@ -725,7 +725,7 @@ test("event seating, reservations, payment review, and admin access", async t =>
   assert.equal(heldSeats.data.counts.reserved, 1);
   assert.equal(heldSeats.data.counts.total, 4);
 
-  const payment = await request("/api/manual-payments", {
+  const invalidPayment = await request("/api/manual-payments", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -733,9 +733,25 @@ test("event seating, reservations, payment review, and admin access", async t =>
       accessToken: successfulHold.data.accessToken,
       customerName: "Integration Customer",
       contact: "integration@example.invalid",
-      transactionReference: "INTEGRATION-TXN-1"
+      transactionReference: "2500"
     })
   });
+  assert.equal(invalidPayment.response.status, 400);
+  assert.match(invalidPayment.data.error, /valid M-Pesa confirmation code/i);
+
+  const validPayment = await request("/api/manual-payments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      holdId: successfulHold.data.holdId,
+      accessToken: successfulHold.data.accessToken,
+      customerName: "Integration Customer",
+      contact: "integration@example.invalid",
+      transactionReference: "TSC7K4M2X9"
+    })
+  });
+  assert.equal(validPayment.response.status, 201);
+  const payment = validPayment;
   assert.equal(payment.response.status, 201);
   assert.equal(payment.data.amount, 2750);
   assert.match(payment.data.bookingReference, /^TSC-/);

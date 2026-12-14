@@ -59,6 +59,22 @@ function validText(value, maxLength) {
   return typeof value === "string" && value.trim().length > 0 && value.trim().length <= maxLength;
 }
 
+function normalizeMpesaReference(value) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text || text.length > 1000) return null;
+
+  const direct = text.match(/^([A-Z0-9]{8,12})$/i);
+  if (direct && /[A-Z]/i.test(direct[1])) {
+    return direct[1].toUpperCase();
+  }
+
+  const confirmedMessage = text.match(/\b([A-Z][A-Z0-9]{7,11})\s+(?:Confirmed|CONFIRMED)\b/i);
+  if (confirmedMessage) return confirmedMessage[1].toUpperCase();
+
+  return null;
+}
+
 function validatePaystackEnvironment(env = process.env) {
   const secretKey = typeof env.PAYSTACK_SECRET_KEY === "string" ? env.PAYSTACK_SECRET_KEY.trim() : "";
   const liveMode = env.PAYSTACK_LIVE_MODE === "true";
@@ -2758,6 +2774,15 @@ function createApplication(options = {}) {
       if (paymentMethod === "mpesa" && !settings.enabled) {
         return sendError(response, 409, "M-Pesa Till payment is currently unavailable.");
       }
+      let transactionReference = null;
+      if (paymentMethod === "mpesa") {
+        transactionReference = normalizeMpesaReference(body.transactionReference);
+        if (!transactionReference) {
+          return sendError(response, 400, "Enter a valid M-Pesa confirmation code or paste the confirmation message.");
+        }
+      } else {
+        transactionReference = body.transactionReference.trim();
+      }
       if (paymentMethod === "international" &&
           (!settings.internationalEnabled || !settings.internationalInstructions.trim())) {
         return sendError(response, 409, "Alternative international payment instructions are not currently available.");
@@ -2776,7 +2801,7 @@ function createApplication(options = {}) {
         if (reservations.some(row => row.areaId !== reservations[0].areaId)) {
           return { error: "A single booking must contain seats from one seating area.", status: 400 };
         }
-        if (db.prepare("SELECT 1 FROM manual_payments WHERE transaction_reference = ?").get(body.transactionReference.trim())) {
+        if (db.prepare("SELECT 1 FROM manual_payments WHERE transaction_reference = ?").get(transactionReference)) {
           return { error: "That transaction reference has already been submitted.", status: 409 };
         }
         const event = publicEvent(db, reservations[0].eventId);
@@ -2827,7 +2852,7 @@ function createApplication(options = {}) {
         `).run(
           paymentId, body.customerName.trim(), body.contact.trim(),
           reservations[0].areaNumber, reservations.length, amount,
-          body.transactionReference.trim(), currentTime, bookingId, paymentMethod
+          transactionReference, currentTime, bookingId, paymentMethod
         );
         db.prepare("DELETE FROM seat_reservations WHERE hold_id = ? AND access_token_hash = ?")
           .run(body.holdId, tokenHash);
