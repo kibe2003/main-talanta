@@ -65,7 +65,17 @@ async function loadTickets() {
           refreshTimer = window.setTimeout(loadTickets, 20000);
         }
       } else {
-        showStatus(`Booking ${data.bookingReference} is ${data.status}. No ticket has been issued. Contact support if you need help.`, true);
+        if (data.status === "declined") {
+          showStatus("Payment declined. Redirecting you to choose seats again…", true);
+          window.clearTimeout(refreshTimer);
+          window.setTimeout(() => {
+            window.location.replace(data.eventId
+              ? `seat.html?event=${encodeURIComponent(data.eventId)}`
+              : "seat.html");
+          }, 1800);
+        } else {
+          showStatus("No ticket has been issued for this booking. Contact support if you need help.", true);
+        }
       }
       return;
     }

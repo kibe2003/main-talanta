@@ -31,7 +31,7 @@
 
     <section class="admin-dashboard" id="dashboard" hidden>
       <div class="admin-heading">
-        <div><p class="eyebrow">Ticketing operations</p><h1>Administration</h1><p>Events, seating inventory, customers, and manual payment review.</p></div>
+        <div><p class="eyebrow">Ticketing operations</p><h1>Administration</h1><p>Events, seating inventory, customers, and Till payment review.</p></div>
         <div class="admin-identity">Signed in as <strong id="admin-identity"></strong> · <span id="admin-role"></span></div>
       </div>
       <label class="admin-context" data-owner-only>Active event
@@ -184,7 +184,7 @@
       <section class="admin-panel" id="payments-panel" role="tabpanel" hidden>
         <div class="admin-card">
           <h3>Submitted payment references</h3>
-          <p class="seat-generator-help">Manual references remain pending until an administrator reviews them. Approval does not automatically verify a transfer with M-Pesa.</p>
+          <p class="seat-generator-help">Till payment references remain pending until an administrator reviews them. Approval does not automatically verify a transfer with M-Pesa.</p>
           <div id="payment-list" class="admin-card-list"></div>
         </div>
       </section>
@@ -198,21 +198,21 @@
 
       <section class="admin-panel" id="settings-panel" role="tabpanel" hidden>
         <div class="admin-card">
-          <h3>Manual payment settings</h3>
+          <h3>Till payment settings</h3>
           <form id="settings-form" class="admin-form">
             <label>Active payment method
               <select id="active-payment-provider" disabled>
-                <option value="manual" selected>Manual M-Pesa / configured instructions</option>
+                <option value="manual" selected>M-Pesa Till / configured instructions</option>
               </select>
             </label>
             <label>Payment method name<input id="provider-name" maxlength="80" required></label>
             <label>Business / Paybill number<input id="business-number" maxlength="50" required></label>
             <label>Account number<input id="account-number" maxlength="80" required></label>
             <label>Customer instructions<textarea id="instructions" maxlength="1000"></textarea></label>
-            <label><span><input id="enabled" type="checkbox"> Enable manual payment</span></label>
+            <label><span><input id="enabled" type="checkbox"> Enable Till payment</span></label>
             <hr>
             <h4>Optional international payment instructions</h4>
-            <p class="seat-generator-help">Leave disabled until you have configured a real alternative payment method. Submissions still use the existing manual review process.</p>
+            <p class="seat-generator-help">Leave disabled until you have configured a real alternative payment method. Submissions still use the existing Till payment review process.</p>
             <label>Customer payment instructions<textarea id="international-instructions" maxlength="2000"></textarea></label>
             <label><span><input id="international-enabled" type="checkbox"> Show and accept this option</span></label>
             <button class="admin-button" type="submit">Save payment settings</button>

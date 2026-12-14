@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manual payment | Talanta Sports City</title>
+  <title>Till payment | Talanta Sports City</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -49,7 +49,7 @@
     <nav><a class="ticket-btn" href="seat.html" id="change-seats">Change seats</a></nav>
   </header>
   <main class="payment-layout">
-    <p class="eyebrow">Checkout · Manual payment verification</p>
+    <p class="eyebrow">Checkout · Till payment verification</p>
     <h1>Complete your booking</h1>
     <p id="order-summary" aria-live="polite">Checking your seat reservation…</p>
     <p id="reservation-expiry" hidden>Your seat hold expires in <span class="reservation-clock" id="reservation-clock"></span>.</p>
@@ -72,14 +72,14 @@
         <button id="copy-all-payment-details" class="copy-all-button" type="button">Copy all payment details</button>
         <p id="payment-copy-status" class="payment-copy-status" role="status" aria-live="polite"></p>
         <div id="international-payment-instructions" class="payment-note" hidden></div>
-        <div class="payment-note">Manual payment submissions are pending until the ticketing team confirms receipt. Your ticket link becomes active once the booking is confirmed.</div>
+        <div class="payment-note">Till payment submissions are pending until the ticketing team confirms receipt. Your ticket link becomes active once the booking is confirmed.</div>
       </section>
       <section class="payment-card">
         <h2 id="payment-form-heading">Submit payment reference</h2>
         <p class="payment-seats" id="reserved-seats"></p>
         <p class="payment-total" id="payment-total"></p>
         <div id="payment-method-options" class="payment-method-options" hidden>
-          <label class="payment-method-choice" id="mpesa-payment-option"><input type="radio" name="paymentMethod" value="mpesa" checked> Manual M-Pesa</label>
+          <label class="payment-method-choice" id="mpesa-payment-option"><input type="radio" name="paymentMethod" value="mpesa" checked> M-Pesa Till payment</label>
           <label class="payment-method-choice" id="international-payment-option"><input type="radio" name="paymentMethod" value="international"> Alternative international instructions</label>
         </div>
         <form id="payment-form" class="payment-form">
@@ -232,7 +232,7 @@
         const paystackActive = false;
         const hasInternationalInstructions = payment.internationalEnabled && payment.internationalInstructions;
         if (!payment.enabled && !hasInternationalInstructions) {
-          throw new Error("Manual payment is currently unavailable. Please contact support.");
+          throw new Error("Till payment is currently unavailable. Please contact support.");
         }
         paymentSettings = payment;
         document.querySelector("#provider-name").textContent = payment.providerName;
@@ -401,7 +401,7 @@
         if (!response.ok) throw new Error(data.error || "Could not submit payment details.");
         result.classList.remove("error");
         result.replaceChildren(document.createTextNode(
-          `Booking ${data.bookingReference} submitted for manual verification. Amount recorded: KSh ${Number(data.amount).toLocaleString()}. Your ticket will be available once payment is approved. Save this private link:`
+          `Booking ${data.bookingReference} submitted. Amount recorded: KSh ${Number(data.amount).toLocaleString()}. Your ticket will be available once payment is approved. Save this private link:`
         ));
         const ticketLink = rememberTicketLink(data.ticketUrl, data.bookingReference);
         showTicketLink(ticketLink, "Save and view your tickets");

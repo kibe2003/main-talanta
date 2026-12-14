@@ -1476,12 +1476,13 @@ function createApplication(options = {}) {
           const bookingStatus = body.decision === "approved" ? "confirmed" : "declined";
           db.prepare("UPDATE bookings SET status = ?, updated_at = ? WHERE booking_id = ?")
             .run(bookingStatus, reviewedAt, payment.bookingId);
-          db.prepare("UPDATE booking_seats SET status = ? WHERE booking_id = ?")
-            .run(bookingStatus, payment.bookingId);
           if (body.decision === "declined") {
+            db.prepare("UPDATE booking_seats SET status = 'released' WHERE booking_id = ?")
+              .run(payment.bookingId);
             db.prepare("DELETE FROM issued_tickets WHERE booking_id = ?").run(payment.bookingId);
-          }
-          if (body.decision === "approved") {
+          } else {
+            db.prepare("UPDATE booking_seats SET status = 'confirmed' WHERE booking_id = ?")
+              .run(payment.bookingId);
             issueBookingTickets(db, payment.bookingId);
             const existingAccess = db.prepare(`
               SELECT 1 FROM ticket_access_tokens WHERE booking_id = ?
@@ -2443,7 +2444,7 @@ function createApplication(options = {}) {
       const booking = db.prepare(`
         SELECT b.booking_id AS bookingId, b.booking_reference AS bookingReference,
                b.status, b.amount, e.title AS eventTitle, e.starts_at AS startsAt,
-               e.venue, c.name AS customerName, p.payment_method AS paymentMethod
+               e.venue, e.event_id AS eventId, c.name AS customerName, p.payment_method AS paymentMethod
         FROM ticket_access_tokens t
         JOIN bookings b ON b.booking_id = t.booking_id
         JOIN events e ON e.event_id = b.event_id
@@ -2457,7 +2458,8 @@ function createApplication(options = {}) {
           status: booking.status,
           bookingReference: booking.bookingReference,
           eventTitle: booking.eventTitle,
-          paymentMethod: booking.paymentMethod
+          paymentMethod: booking.paymentMethod,
+          eventId: booking.eventId
         });
       }
       if (!ticketBaseUrl) {
@@ -2742,7 +2744,7 @@ function createApplication(options = {}) {
     if (request.method === "POST" && url.pathname === "/api/manual-payments") {
       const settings = paymentSettings.get();
       if (settings.activeProvider !== "manual") {
-        return sendError(response, 409, "Manual payment is not currently active.");
+        return sendError(response, 409, "Till payment is not currently active.");
       }
       const body = await readJson(request);
       const paymentMethod = body.paymentMethod || "mpesa";
@@ -2754,7 +2756,7 @@ function createApplication(options = {}) {
         return sendError(response, 400, "Enter valid customer details, an active seat reservation, and a payment reference.");
       }
       if (paymentMethod === "mpesa" && !settings.enabled) {
-        return sendError(response, 409, "Manual M-Pesa payment is currently unavailable.");
+        return sendError(response, 409, "M-Pesa Till payment is currently unavailable.");
       }
       if (paymentMethod === "international" &&
           (!settings.internationalEnabled || !settings.internationalInstructions.trim())) {

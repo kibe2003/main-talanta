@@ -663,7 +663,7 @@ async function loadPayments() {
           const button = makeElement("button", `admin-button ${decision === "declined" ? "danger" : ""}`, decision === "approved" ? "Approve payment" : "Decline");
           button.type = "button";
           button.addEventListener("click", async () => {
-            if (!window.confirm(`${decision === "approved" ? "Approve" : "Decline"} this manually reviewed payment?`)) return;
+            if (!window.confirm(`${decision === "approved" ? "Approve" : "Decline"} this Till payment reference?`)) return;
             try {
               const reviewed = await api(`/api/admin/manual-payments/${encodeURIComponent(payment.id)}/review`, {
                 method: "POST",

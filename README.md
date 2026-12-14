@@ -36,9 +36,9 @@ The command updates the password hash and revokes that account's sessions
 without deleting bookings or other database data. If `ADMIN_USERNAME` is
 omitted, it resets the first admin account.
 
-## Manual M-Pesa checkout
+## Till payment checkout
 
-The customer checkout uses a professional single-page manual payment workflow.
+The customer checkout uses a professional single-page Till payment workflow.
 The administrator enters the Paybill or business number, account number and
 payment instructions in Admin → Payment settings. Customers copy those details,
 make payment through M-Pesa, enter the transaction reference and submit it for
@@ -58,7 +58,7 @@ Database changes use versioned, transactional migrations. Fresh databases start
 without a pre-filled event, category, area, price, photograph, or seat inventory.
 Only the owner/super administrator configures those values; no category, level
 assignment, area, price, photo, or seat numbering is populated automatically.
-Existing payment settings, customers, bookings, and manual payment records are
+Existing payment settings, customers, bookings, and Till payment records are
 preserved during migrations. An untouched
 legacy demo event is removed, while modified or used event data is retained.
 Back up the SQLite database and upload directory before deploying schema changes.
@@ -93,9 +93,9 @@ Administrators can manage the full seating hierarchy:
    grouped by Level 1, Level 2, and Level 3, then choose seats. Seat records are
    retrieved in pages rather than loaded all at once.
 6. The server validates availability and creates a 10-minute reservation.
-7. A submitted manual payment reference becomes a booking awaiting verification
+7. A submitted Till payment reference becomes a booking awaiting verification
    by an administrator; approval confirms it.
-8. Customers receive a private ticket link after checkout. Manual bookings
+8. Customers receive a private ticket link after checkout. Till payment bookings
    display one QR ticket per seat after an administrator approves payment.
    Customers can print tickets from that private link. There is no email
    delivery configured. Existing confirmed bookings can receive a new private
@@ -108,10 +108,10 @@ The dashboard reports total, available, reserved, sold, and unavailable seats.
 The inventory supports approximately 60,000 seats, with database indexes,
 bounded pages, and generation batches of up to 10,000 seats.
 
-## Manual M-Pesa payment
+## Till payment
 
-Checkout displays the existing M-Pesa settings and accepts a transaction
-reference for manual verification. Copy buttons use those current settings.
+Checkout displays the existing M-Pesa Till settings and accepts a transaction
+reference for payment verification. Copy buttons use those current settings.
 Submissions are not automatically verified by M-Pesa, and submitting a
 reference does not confirm payment or issue a ticket. An administrator can
 approve or decline references. Once approved, the customer's private ticket
@@ -120,7 +120,7 @@ link displays a QR code for each seat. Existing payment records remain in SQLite
 The owner may optionally enter and explicitly enable alternative international
 payment instructions. This option is disabled by default, does not add a
 payment provider or automated payment integration, and uses the same pending
-manual-review workflow. Customers can book with an international phone number
+Till payment review workflow. Customers can book with an international phone number
 using the country calling-code selector, or use an email address. Customer
 ticket prices remain in KSh; foreign-currency estimates are not shown.
 
