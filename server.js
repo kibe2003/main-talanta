@@ -2832,14 +2832,15 @@ function createApplication(options = {}) {
         db.prepare("DELETE FROM seat_reservations WHERE hold_id = ? AND access_token_hash = ?")
           .run(body.holdId, tokenHash);
         return {
-          paymentId, bookingReference, amount, status: "awaiting_verification", paymentMethod,
+          paymentId, bookingReference, amount, quantity: reservations.length,
+          eventTitle: event.title, status: "awaiting_verification", paymentMethod,
           ticketUrl: `/tickets.html#${ticketAccessToken}`
         };
       });
       if (result.error) return sendError(response, result.status, result.error);
       void sendPushNotifications("admin", {
-        title: "New payment submitted",
-        body: `Booking ${result.bookingReference} is awaiting payment review.`,
+        title: "New booking received",
+        body: `Booking ${result.bookingReference}: ${result.quantity} seat${result.quantity === 1 ? "" : "s"} for ${result.eventTitle}. Awaiting payment review.`,
         url: "/admin.html"
       });
       return sendJson(response, 201, result);

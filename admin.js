@@ -10,6 +10,7 @@ const seatPageSize = 200;
 let photoLibrary = [];
 let uploadedImage = null;
 let uploadedPreviewUrl = "";
+let adminPaymentPoll = null;
 const loginPanel = document.querySelector("#login-panel");
 const dashboard = document.querySelector("#dashboard");
 const loginMessage = document.querySelector("#login-message");
@@ -635,6 +636,11 @@ async function loadPayments() {
   const payments = await api("/api/admin/manual-payments");
   const list = document.querySelector("#payment-list");
   list.replaceChildren();
+  const pendingCount = payments.filter(payment => payment.status === "awaiting_verification").length;
+  const paymentsTab = document.querySelector('[data-panel-target="payments-panel"]');
+  if (paymentsTab) paymentsTab.textContent = pendingCount
+    ? `Payment review (${pendingCount})`
+    : "Payment review";
   for (const payment of payments) {
     const card = makeElement("article", "admin-list-item");
     const status = payment.status === "awaiting_verification"
@@ -866,8 +872,21 @@ async function startDashboard(user, token) {
   setCurrentUser(user);
   loginPanel.hidden = true;
   dashboard.hidden = false;
-  if (user.role === "admin") await loadEvents();
-  else tab("payments-panel");
+  if (user.role === "admin" &&
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted" &&
+      typeof window.enableTalantaNotifications === "function") {
+    window.enableTalantaNotifications("admin").catch(() => {});
+  }
+  if (user.role === "admin") {
+    await loadEvents();
+    if (adminPaymentPoll) window.clearInterval(adminPaymentPoll);
+    adminPaymentPoll = window.setInterval(() => {
+      loadPayments().catch(() => {});
+    }, 30000);
+  } else {
+    tab("payments-panel");
+  }
 }
 
 document.querySelector("#login-form").addEventListener("submit", async event => {
@@ -896,6 +915,10 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   }
   csrfToken = "";
   currentUser = null;
+  if (adminPaymentPoll) {
+    window.clearInterval(adminPaymentPoll);
+    adminPaymentPoll = null;
+  }
   dashboard.hidden = true;
   loginPanel.hidden = false;
   document.querySelector("#logout-button").hidden = true;
